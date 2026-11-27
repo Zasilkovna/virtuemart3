@@ -78,7 +78,6 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
         $this->setLayout('default');
 
 
-        $this->addStandardDefaultViewLists($ordersModel, 'created_on');
         $this->lists['state_list'] = $this->renderOrderstatesList();
 
         $ordersModel->setPaginationLimits(true);

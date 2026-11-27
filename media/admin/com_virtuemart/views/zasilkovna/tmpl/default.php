@@ -1,8 +1,5 @@
 <?php defined('_JEXEC') or die ('Restricted access');
 
-    // INCLUDE JOOMLA FORMVALIDATOR
-    JHtml::_('behavior.formvalidator');
-
     $adminTemplate = VMPATH_ROOT . '/administrator/templates/vmadmin/html/com_virtuemart/';
     JLoader::register('vmuikitAdminUIHelper', $adminTemplate . 'helpers/vmuikit_adminuihelper.php');
     vmuikitAdminUIHelper::startAdminArea($this);

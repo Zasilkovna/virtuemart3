@@ -128,8 +128,6 @@ class ShipmentMethodValidator
 
         $blockingCountries = array_diff($blockingCountries,
             $allowedCountries); // when user allowes and blocks same countries
-        $allowedCountries = array_diff($allowedCountries,
-            $blockingCountries); // when user allowes and blocks same countries
 
         if (!empty($allowedCountries)) {
             $notAllowedCountries = array_diff($countries, $allowedCountries);

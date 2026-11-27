@@ -10,12 +10,6 @@
     display: none;
 }
 
-.block-with-rows {
-    display: flex;
-    flex-direction: column;
-    white-space: nowrap;
-}
-
 .reset-min-width {
     min-width: inherit !important;
 }

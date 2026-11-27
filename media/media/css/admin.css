@@ -1,7 +1,3 @@
-#toolbar-apply {
-    display: none;
-}
-
 .zasilkovna td {
     vertical-align: inherit;
 }
@@ -88,10 +84,6 @@ fieldset {
 
 .w-100.mt-2 {
     margin-top: 10px;
-}
-
-#packeteryUpdateOrderDetail {
-    min-width: 500px;
 }
 
 #packeteryUpdateOrderDetailForm table input {

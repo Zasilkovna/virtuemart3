@@ -5,7 +5,7 @@ use VirtueMartModelZasilkovna\ShipmentMethod;
 use VirtueMartModelZasilkovna\Carrier\VendorGroups;
 
 defined('_JEXEC') or die('Restricted access');
-defined('PACKETERY_MEDIA_DIR') || define('PACKETERY_MEDIA_DIR', __DIR__ . '/../../../media/com_zasilkovna/media');
+define('PACKETERY_MEDIA_DIR', __DIR__ . '/../../../media/com_zasilkovna/media');
 
 spl_autoload_register(
     function ($className) {
@@ -80,7 +80,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         /** @var \Joomla\CMS\Application\CMSApplication $app */
         $app = JFactory::getApplication();
 
-        // JInput object
         $input = $app->input;
         $task = $input->get('task', 'none', 'string');
 
@@ -225,7 +224,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         $zasMethod = ShipmentMethod::fromRandom($method);
         $currency = $this->model->getCurrencyCode($order['details']['BT']->order_currency);
 
-        // GET PARAMETERS FROM SESSION AND CLEAR
         $branch_id = $this->shipmentMethodStorage->get($cart->virtuemart_shipmentmethod_id, 'branch_id', 0);
         $branch_name_street = $this->shipmentMethodStorage->get($cart->virtuemart_shipmentmethod_id, 'branch_name_street', '');
         $branch_carrier_id = $this->shipmentMethodStorage->get($cart->virtuemart_shipmentmethod_id, 'branch_carrier_id');
@@ -412,21 +410,16 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      */
     protected function getOrderBillingAddressCountryId(VirtueMartCart $cart)
     {
-        // If user set Shipping address same as Billing we take the billing address
-        // (shipping address may contain other data but that is discarded)
         /** @var array $address */
         $address = $this->getAddressFromCart($cart);
 
-        // No country id is found in billing address.
         if (!isset($address['virtuemart_country_id']))
         {
             return NULL;
         }
 
-        // Get country code.
         $cid  = $address['virtuemart_country_id'];
 
-        // Return country code.
         return ($cid ? $cid : NULL);
     }
 
@@ -447,7 +440,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             return FALSE;
         }
 
-        // Load order price.
         if (empty($cart_prices['salesPrice']) || !is_numeric($cart_prices['salesPrice'])) {
             return FALSE;
         }
@@ -489,7 +481,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         $this->convertToVendorCurrency($method);
         $method = ShipmentMethod::fromRandom($method);
         $defaultPrice = $method->getGlobalDefaultPrice();
-        // Load default price from global config.
 
         if (!$defaultPrice || !is_numeric($defaultPrice))
         {
@@ -503,7 +494,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             $defaultPrice = (float) $defaultPrice;
         }
 
-        // Load order billing address country code.
         $code = $this->getOrderBillingAddressCountryId($cart);
 
         // If no code (address) is set return global default price or 0.
@@ -512,7 +502,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             return $defaultPrice;
         }
 
-        // Calculate total weight of the order package.
         $totalWeight = round($this->getOrderWeight($cart, self::DEFAULT_WEIGHT_UNIT),2);
 
         // 1) Check if is free shipping criteria meet.
@@ -631,11 +620,8 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
         $document->addStyleSheet($this->model->_media_url . 'css/packetery.css?v=' . filemtime($this->model->_media_path . 'css/packetery.css'));
 
-        // If user set Shipping address same as Billing we take the billing address
-        // (shipping address may contain other data but that is discarded)
         $address = $this->getAddressFromCart($cart);
 
-        // GET CODE OF SELECTED COUNTRY
         $countryCode = '';
         if( isset( $address['virtuemart_country_id'] ) )
         {
@@ -760,7 +746,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     private static function createWidgetVendorsParam(
         ShipmentMethod $shipmentMethod,
         $countryCode,
-        array $carrierIds = []
+        array $carrierIds
     ) {
         $widgetVendors = [];
         $vendorGroups = $shipmentMethod->getVendorGroups();
@@ -980,7 +966,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
         $formData = $data;
         if (!$form->validate($formData)) {
-            // Get validation errors
             $errors = $form->getErrors();
             foreach ($errors as $error) {
                 JFactory::getApplication()->enqueueMessage($error->getMessage(), 'error');

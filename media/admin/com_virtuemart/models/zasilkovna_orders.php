@@ -66,7 +66,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
      * @param bool $fromOrderDetail
      * @return array
      */
-    public function printPacketaLabels(array $packetIds, Label\Format $format, $offset = 0, $fromOrderDetail = false)
+    public function printPacketaLabels(array $packetIds, Label\Format $format, $offset, $fromOrderDetail = false)
     {
         $errors = [];
         if (empty($packetIds)) {
@@ -118,7 +118,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
      * @param int $offset
      * @return array
      */
-    public function printCarrierLabels(array $packetIds, Label\Format $format, $offset = 0)
+    public function printCarrierLabels(array $packetIds, Label\Format $format, $offset)
     {
         $errors = [];
         if (empty($packetIds)) {
@@ -543,8 +543,6 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         foreach($rows as $row) {
             $orderForExport = array();
 
-            $streetMatches = array();
-
             $match = preg_match('/^(.*[^0-9]+) (([1-9][0-9]*)\/)?([1-9][0-9]*[a-cA-C]?)$/', $row['address'], $streetMatches);
 
             if (!$match) {
@@ -617,7 +615,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         return ($value ?: NULL);
     }
 
-    public function getOrdersListByShipment($shipment_id = 0) {
+    public function getOrdersListByShipment($shipment_id) {
         $db = JFactory::getDBO();
         $db->setQuery("SELECT order_number FROM " . $this->zas_model->getDbTableName());
         $res = $db->loadResult();

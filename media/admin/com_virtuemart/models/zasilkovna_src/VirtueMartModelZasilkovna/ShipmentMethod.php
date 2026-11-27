@@ -353,8 +353,8 @@ class ShipmentMethod
      */
     public function getSetCountries()
     {
-        $allowedCountries = array_map('intval', $this->getAllowedCountries());
-        $blockingCountries = array_map('intval',$this->getBlockingCountries());
+        $allowedCountries = $this->getAllowedCountries();
+        $blockingCountries = $this->getBlockingCountries();
         // Setting the second parameter to true removes the default limit of items fetched from the DB, which may vary across VirtueMart versions.
         $publishedCountries = \VmModel::getModel('country')->getCountries(true, true);
 

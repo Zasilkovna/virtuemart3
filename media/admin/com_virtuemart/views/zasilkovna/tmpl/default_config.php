@@ -11,14 +11,10 @@ $model = VmModel::getModel('zasilkovna');
 $renderer = new Renderer();
 $renderer->setTemplate(Detail::TEMPLATES_DIR . DS . 'card.php');
 
-echo '<div id="zasilkovna-messages"></div>';
-
-$buttonHtml = '<button onclick="validateForm();" class="btn btn-small button-apply btn-success validate"><span class="icon-apply icon-white" aria-hidden="true"></span> ' .
+$buttonHtml = '<button onclick="Joomla.submitbutton(\'apply\');" class="btn btn-small button-apply btn-success"><span class="icon-apply icon-white" aria-hidden="true"></span> ' .
     JText::_('Save') . '</button>';
 JToolbar::getInstance('toolbar')->prependButton('Custom', $buttonHtml, 'applyZas');
 ?>
-
-<div id="rules-tab"></div>
 
 <?php
 ob_start();

@@ -16,16 +16,15 @@ defined('_JEXEC') or die('Restricted access'); ?>
                 </tr>
             </table>
         </div>
-        <div id="resultscounter"></div>
     </div>
     <table class="zasilkovna uk-table uk-table-small uk-table-striped uk-table-responsive">
         <thead>
         <tr>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_SUBMIT'); ?><br><input type="checkbox" name="cbExport" id="cbExport" value="" onclick="zasilkovnaCheckAll(this);" /></th>
+            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_SUBMIT'); ?><br><input type="checkbox" id="cbExport" value="" onclick="zasilkovnaCheckAll(this);" /></th>
             <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_NUMBER'); ?></th>
             <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_CREATED_ON'); ?></th>
             <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_STATUS'); ?></th>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_PRINT_LABELS'); ?><br><input type="checkbox" name="cbPrint" id="cbPrint" value="" onclick="zasilkovnaCheckAll(this);" /></th>
+            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_PRINT_LABELS'); ?><br><input type="checkbox" id="cbPrint" value="" onclick="zasilkovnaCheckAll(this);" /></th>
             <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_NAME_EMAIL'); ?></th>
             <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_PACKET_PRICE'); ?></th>
             <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_COD'); ?></th>
@@ -42,133 +41,131 @@ defined('_JEXEC') or die('Restricted access'); ?>
         </thead>
         <tbody>
         <?php
-        if (count($this->orderslist) > 0) {
-            foreach($this->orderslist as $key => $order) {
-                $existBranchOrCarrier = !empty($order->branch_id);
-                $disabled = "";
-                $submitted = false;
-                if(isset($order->zasilkovna_packet_id) && $order->zasilkovna_packet_id != 0) {
-                    $disabled = " disabled ";
-                    $submitted = true;
-                }
-                $disabledForNotSubmitted = (!$submitted) ? 'disabled' : ' ';
-                $disabledExport = (!$existBranchOrCarrier ? 'disabled' : '');
-                $checkBox = '<input type="checkbox" class="js-cbExport" name="exportOrders[]" value="' . htmlentities($order->order_number) . '" onclick="Joomla.isChecked(this.checked);" title="Checkbox for row ' . ($key + 1) . '" ' . ($order->exported || !$existBranchOrCarrier ? '' : 'checked') . ' ' .$disabledExport . ' >';
-                $class = ($existBranchOrCarrier ? "row" . $key % 2 : "error");
-                if (!$existBranchOrCarrier) {
-                    $warningMesage = JText::_('PLG_VMSHIPMENT_PACKETERY_MISSING_BRANCH_ORDER');
-                    \Joomla\CMS\Factory::getApplication()->enqueueMessage($warningMesage, 'warning');
-                }
-                ?>
-                <tr class="<?php echo $class; ?>">
-                    <!-- Checkbox -->
-                    <td><?php echo $checkBox;
-                        echo '<input type="hidden" name="orders[' . $key . '][order_number]" value="' . htmlentities($order->order_number) . '">';
-                        $submittedVal = ($submitted == true) ? '1' : '0';
-                        echo '<input type="hidden" name="orders[' . $key . '][submitted]" value="' . $submittedVal . '">';
-                        ?>
-                    </td>
-
-                    <!-- Order id -->
-                    <td><?php $link = 'index.php?option=com_virtuemart&view=orders&task=edit&virtuemart_order_id=' . htmlentities($order->virtuemart_order_id);
-                        echo JHTML::_('link', JRoute::_($link), htmlentities($order->order_number), array('target' => '_blank', 'title' => JText::_('COM_VIRTUEMART_ORDER_EDIT_ORDER_NUMBER') . ' ' . htmlentities($order->order_number))); ?>
-                    </td>
-                    <!-- Order date -->
-                    <td><?php echo vmJsApi::date(htmlentities($order->created_on), 'LC4', true); ?></td>
-                    <!-- Status -->
-                    <td><?php echo shopFunctionsF::getOrderStatusName($order->order_status); ?></td>
-
-                    <!-- tisk stitku checkbox -->
-                    <?php
-                    $checked = "";
-                    if($order->zasilkovna_packet_id && $order->printed_label == 0) {
-                        $checked = " checked ";
-                    }
-                    $checkBox = '<input type="checkbox" class="js-cbPrint" name="printLabels[]" value="' . htmlentities($order->zasilkovna_packet_id) . '" onclick="Joomla.isChecked(this.checked);" title="Checkbox for row ' . ($key + 1) . '" ' . $checked . ' ' . $disabledForNotSubmitted . '>';
-                    ?>
-                    <td><?php echo $checkBox; ?></td>
-
-                    <!-- receiver name, email -->
-                    <td>
-                        <?php
-                        echo htmlentities($order->order_name);
-                        ?>
-                        <br>
-                        <?php
-                        if ($order->email) {
-                            $email = $order->email;
-                        } else {
-                            $email = $order->billing_email;
-                        }
-                        echo htmlentities($email);
-                        ?>
-                    </td>
-                    <!-- packet price -->
-                    <td class="with-input">
-                        <div>
-                            <input
-                                type="text"
-                                name="orders[<?php echo $key; ?>][zasilkovna_packet_price]"
-                                value="<?php echo htmlentities($order->zasilkovna_packet_price); ?>"
-                                <?php echo $disabled; ?>
-                            >
-                            <span>
-                                <?php echo htmlentities($order->branch_currency); ?>
-                            </span>
-                        </div>
-                    </td>
-                    <!-- is cod -->
-                    <td class="with-input">
-                        <div>
-                            <input
-                                size="8"
-                                type="number"
-                                name="orders[<?php echo $key; ?>][packet_cod]"
-                                value="<?php echo htmlentities($order->packet_cod); ?>"
-                                <?php echo $disabled; ?>
-                            >
-                        </div>
-                    </td>
-                    <!-- weight-->
-                    <td class="with-input">
-                        <div>
-                            <input
-                                size="8"
-                                type="number"
-                                step="0.0001"
-                                name="orders[<?php echo $key; ?>][weight]"
-                                value="<?php echo is_numeric($order->weight) ? (float)$order->weight : ''; ?>"
-                                <?php echo $disabled; ?>
-                            >
-                            <span>kg</span>
-                        </div>
-                    </td>
-                    <!-- packet id -->
-                    <td>
-                        <?php
-                        if($order->zasilkovna_packet_id !== "0") {
-                            ?>
-                            <a href="<?php echo sprintf(plgVmShipmentZasilkovna::TRACKING_URL, urlencode($order->zasilkovna_packet_id)); ?>" target="_blank"><?php echo 'Z' . htmlentities($order->zasilkovna_packet_id); ?></a>
-                        <?php } ?>
-                    </td>
-                    <?php if ($this->showConsignPassword) { ?>
-                        <!-- consignment code -->
-                        <td><?php echo isset($order->consign_password) ? htmlentities($order->consign_password) : ''; ?></td>
-                    <?php } ?>
-                    <!--  cancel packet id button -->
-                    <?php
-                    $link = 'index.php?option=com_virtuemart&view=zasilkovna&task=cancelOrderSubmitToZasilkovna&cancel_order_id=' . htmlentities($order->virtuemart_order_id);
-                    ?>
-                    <td><?php if($disabled) { ?><a href="<?php echo JRoute::_($link); ?>" title="<?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_CANCEL_ORDER_SUBMIT_BUTTON'); ?>" ><img width="16" height="16" src="<?php echo htmlentities($this->media_url); ?>/img/cancel-icon.png"></a><?php } ?></td>
-                    <!-- branch id -->
-                    <td>
-                        <?php echo htmlentities($order->name_street); ?>
-                    </td>
-                    <!-- Payment method -->
-                    <td><?php echo htmlentities($order->payment_method); ?></td>
-                </tr>
-                <?php
+        foreach($this->orderslist as $key => $order) {
+            $existBranchOrCarrier = !empty($order->branch_id);
+            $disabled = "";
+            $submitted = false;
+            if($order->zasilkovna_packet_id != 0) {
+                $disabled = " disabled ";
+                $submitted = true;
             }
+            $disabledForNotSubmitted = (!$submitted) ? 'disabled' : ' ';
+            $disabledExport = (!$existBranchOrCarrier ? 'disabled' : '');
+            $checkBox = '<input type="checkbox" class="js-cbExport" name="exportOrders[]" value="' . htmlentities($order->order_number) . '" onclick="Joomla.isChecked(this.checked);" title="Checkbox for row ' . ($key + 1) . '" ' . ($order->exported || !$existBranchOrCarrier ? '' : 'checked') . ' ' .$disabledExport . ' >';
+            $class = ($existBranchOrCarrier ? "row" . $key % 2 : "error");
+            if (!$existBranchOrCarrier) {
+                $warningMesage = JText::_('PLG_VMSHIPMENT_PACKETERY_MISSING_BRANCH_ORDER');
+                \Joomla\CMS\Factory::getApplication()->enqueueMessage($warningMesage, 'warning');
+            }
+            ?>
+            <tr class="<?php echo $class; ?>">
+                <!-- Checkbox -->
+                <td><?php echo $checkBox;
+                    echo '<input type="hidden" name="orders[' . $key . '][order_number]" value="' . htmlentities($order->order_number) . '">';
+                    $submittedVal = ($submitted == true) ? '1' : '0';
+                    echo '<input type="hidden" name="orders[' . $key . '][submitted]" value="' . $submittedVal . '">';
+                    ?>
+                </td>
+
+                <!-- Order id -->
+                <td><?php $link = 'index.php?option=com_virtuemart&view=orders&task=edit&virtuemart_order_id=' . htmlentities($order->virtuemart_order_id);
+                    echo JHTML::_('link', JRoute::_($link), htmlentities($order->order_number), array('target' => '_blank', 'title' => JText::_('COM_VIRTUEMART_ORDER_EDIT_ORDER_NUMBER') . ' ' . htmlentities($order->order_number))); ?>
+                </td>
+                <!-- Order date -->
+                <td><?php echo vmJsApi::date(htmlentities($order->created_on), 'LC4', true); ?></td>
+                <!-- Status -->
+                <td><?php echo shopFunctionsF::getOrderStatusName($order->order_status); ?></td>
+
+                <!-- tisk stitku checkbox -->
+                <?php
+                $checked = "";
+                if($order->zasilkovna_packet_id && $order->printed_label == 0) {
+                    $checked = " checked ";
+                }
+                $checkBox = '<input type="checkbox" class="js-cbPrint" name="printLabels[]" value="' . htmlentities($order->zasilkovna_packet_id) . '" onclick="Joomla.isChecked(this.checked);" title="Checkbox for row ' . ($key + 1) . '" ' . $checked . ' ' . $disabledForNotSubmitted . '>';
+                ?>
+                <td><?php echo $checkBox; ?></td>
+
+                <!-- receiver name, email -->
+                <td>
+                    <?php
+                    echo htmlentities($order->order_name);
+                    ?>
+                    <br>
+                    <?php
+                    if ($order->email) {
+                        $email = $order->email;
+                    } else {
+                        $email = $order->billing_email;
+                    }
+                    echo htmlentities($email);
+                    ?>
+                </td>
+                <!-- packet price -->
+                <td class="with-input">
+                    <div>
+                        <input
+                            type="text"
+                            name="orders[<?php echo $key; ?>][zasilkovna_packet_price]"
+                            value="<?php echo htmlentities($order->zasilkovna_packet_price); ?>"
+                            <?php echo $disabled; ?>
+                        >
+                        <span>
+                            <?php echo htmlentities($order->branch_currency); ?>
+                        </span>
+                    </div>
+                </td>
+                <!-- is cod -->
+                <td class="with-input">
+                    <div>
+                        <input
+                            size="8"
+                            type="number"
+                            name="orders[<?php echo $key; ?>][packet_cod]"
+                            value="<?php echo htmlentities($order->packet_cod); ?>"
+                            <?php echo $disabled; ?>
+                        >
+                    </div>
+                </td>
+                <!-- weight-->
+                <td class="with-input">
+                    <div>
+                        <input
+                            size="8"
+                            type="number"
+                            step="0.0001"
+                            name="orders[<?php echo $key; ?>][weight]"
+                            value="<?php echo is_numeric($order->weight) ? (float)$order->weight : ''; ?>"
+                            <?php echo $disabled; ?>
+                        >
+                        <span>kg</span>
+                    </div>
+                </td>
+                <!-- packet id -->
+                <td>
+                    <?php
+                    if($order->zasilkovna_packet_id !== "0") {
+                        ?>
+                        <a href="<?php echo sprintf(plgVmShipmentZasilkovna::TRACKING_URL, urlencode($order->zasilkovna_packet_id)); ?>" target="_blank"><?php echo 'Z' . htmlentities($order->zasilkovna_packet_id); ?></a>
+                    <?php } ?>
+                </td>
+                <?php if ($this->showConsignPassword) { ?>
+                    <!-- consignment code -->
+                    <td><?php echo isset($order->consign_password) ? htmlentities($order->consign_password) : ''; ?></td>
+                <?php } ?>
+                <!--  cancel packet id button -->
+                <?php
+                $link = 'index.php?option=com_virtuemart&view=zasilkovna&task=cancelOrderSubmitToZasilkovna&cancel_order_id=' . htmlentities($order->virtuemart_order_id);
+                ?>
+                <td><?php if($disabled) { ?><a href="<?php echo JRoute::_($link); ?>" title="<?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_CANCEL_ORDER_SUBMIT_BUTTON'); ?>" ><img width="16" height="16" src="<?php echo htmlentities($this->media_url); ?>/img/cancel-icon.png"></a><?php } ?></td>
+                <!-- branch id -->
+                <td>
+                    <?php echo htmlentities($order->name_street); ?>
+                </td>
+                <!-- Payment method -->
+                <td><?php echo htmlentities($order->payment_method); ?></td>
+            </tr>
+            <?php
         }
 
         ?>
@@ -194,17 +191,3 @@ defined('_JEXEC') or die('Restricted access'); ?>
     <!-- Hidden Fields -->
     <?php echo $this->addStandardHiddenToForm(); ?>
 </form>
-
-<script type="text/javascript">
-    jQuery('.show_comment').click(function() {
-        jQuery(this).prev('.element-hidden').show();
-        return false
-    });
-
-    jQuery('.element-hidden').mouseleave(function() {
-        jQuery(this).hide();
-    });
-    jQuery('.element-hidden').mouseout(function() {
-        jQuery(this).hide();
-    });
-</script>
