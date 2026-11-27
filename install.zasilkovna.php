@@ -163,7 +163,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
             recurse_copy($media_path . 'admin' . DS . 'com_virtuemart' . DS, $vm_admin_path . DS);
 
             $files = scandir($media_path . 'admin' . DS);
-            foreach ($files as $index => $filename){
+            foreach ($files as $filename){
                 if ($this->endsWith($filename, '.ini')){
                     $locale = explode('.',$filename)[0];
                     if (file_exists(JPATH_ADMINISTRATOR . DS . 'language' . DS . $locale))
@@ -176,7 +176,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
             $db = JFactory::getDBO();
 
             // Checking if the VM item menu already includes Packeta.
-            $q = sprintf("SELECT `name`,`icon_class` FROM #__virtuemart_adminmenuentries WHERE `view` = '%s';", self::VM_MENU_ENTRY_VIEW);
+            $q = sprintf("SELECT `icon_class` FROM #__virtuemart_adminmenuentries WHERE `view` = '%s';", self::VM_MENU_ENTRY_VIEW);
             $db->setQuery($q);
             $oldMenuEntry = $db->loadAssoc();
 
@@ -274,10 +274,9 @@ class plgVmShipmentZasilkovnaInstallerScript {
         $data['client_id'] = 1;
 
         $menuModel = JModelLegacy::getInstance('Item', 'MenusModel', []);
-        $data['id'] = $this->getJoomlaMenuItem($data['menutype'], $data['alias'], $data['component_id'],
-            $data['client_id']);
+        $data['id'] = 0;
         $menuModel->setState('item.id', $data['id']);
-        $data['menuordering'] = $data['id'];
+        $data['menuordering'] = 0;
         $menuModel->save($data);
 
         $data['id'] = $this->getJoomlaMenuItem($data['menutype'], $data['alias'], $data['component_id'], 0);
@@ -360,16 +359,6 @@ class plgVmShipmentZasilkovnaInstallerScript {
 	}
 
 	/**
-	 * Called on installation
-	 *
-	 * @param   JAdapterInstance|PluginAdapter $adapter The object responsible for running this script
-	 *
-	 * @return  boolean  True on success
-	 */
-	public function install($adapter) {
-	}
-
-	/**
 	 * Called on update
 	 *
 	 * @param   JAdapterInstance|PluginAdapter $adapter The object responsible for running this script
@@ -383,7 +372,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
         recurse_copy($media_path . 'admin' . DS . 'com_virtuemart' . DS, $vm_admin_path . DS);
 
         $files = scandir($media_path . 'admin' . DS);
-        foreach ($files as $index => $filename){
+        foreach ($files as $filename){
             if ($this->endsWith($filename, '.ini')){
                 $locale = explode('.',$filename)[0];
                 if (file_exists(JPATH_ADMINISTRATOR . DS . 'language' . DS . $locale))

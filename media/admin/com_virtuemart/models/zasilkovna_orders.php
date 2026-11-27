@@ -45,7 +45,6 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         $this->zas_model = VmModel::getModel('zasilkovna');
         $this->errors = [];
         $this->setMainTable('orders');
-        $this->addvalidOrderingFieldName(array('order_name', 'payment_method', 'virtuemart_order_id'));
         $this->repository = new \VirtueMartModelZasilkovna\Order\Repository();
     }
 
@@ -198,7 +197,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
                     'value' => $order['value'],
                     'weight' => $order['weight'],
                     'currency' => $order['currency'],
-                    'eshop' => $sender_label = $this->zas_model->getConfig('zasilkovna_eshop_label'),
+                    'eshop' => $this->zas_model->getConfig('zasilkovna_eshop_label'),
                     'adultContent' => (int)$order['adult_content'] === 1,
                     'affiliateId' => self::AFFILIATE_ID,
                 );
@@ -424,7 +423,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     public function updateOrders($orders) {
         $db = JFactory::getDBO();
 
-        foreach($orders as $key => $order) {
+        foreach($orders as $order) {
             $q = "UPDATE " . $this->zas_model->getDbTableName() . " SET ";
             $set_q = array();
             if ((int)$order['submitted'] === 1) {
@@ -521,7 +520,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
                 plg.zasilkovna_packet_price order_total, oi.first_name, oi.last_name,
                 oi_bt.email, IFNULL(oi.phone_1, oi_bt.phone_1) AS phone_1, IFNULL(oi.phone_2, oi_bt.phone_2) AS phone_2,
                 plg.packet_cod, plg.branch_id, plg.zasilkovna_packet_id, plg.carrier_pickup_point, plg.is_carrier,
-                plg.address AS address, plg.adult_content AS adult_content, plg.city, plg.zip_code, plg.branch_currency,
+                plg.address AS address, plg.adult_content AS adult_content, plg.city, plg.zip_code,
                 plg.weight, plg.width, plg.length, plg.height
             FROM #__virtuemart_orders o
             INNER JOIN #__virtuemart_order_userinfos oi 
@@ -541,7 +540,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
 
         $this->createConvertInstance();
         $ordersForExport = array();
-        foreach($rows as $key => $row) {
+        foreach($rows as $row) {
             $orderForExport = array();
 
             $streetMatches = array();
@@ -627,10 +626,9 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         $select = " o.*, CONCAT_WS(' ',u.first_name,u.middle_name,u.last_name) AS order_name "
             . ',pm.payment_name AS payment_method';
         $from = $this->getZasilkovnaOrdersListQuery();
-        $select .= ', plg.printed_label,plg.address,plg.city,plg.zip_code,plg.virtuemart_country_id, plg.branch_id, 
-        plg.exported AS exported,plg.is_cod AS is_cod, plg.packet_cod AS packet_cod, plg.branch_currency, plg.branch_name_street AS name_street, 
-        brnch.country as country, plg.adult_content, plg.email, u_bt.email AS billing_email, 
-        IF(IFNULL(u.phone_1, u_bt.phone_1) <> "", IFNULL(u.phone_1, u_bt.phone_1), IFNULL(u.phone_2, u_bt.phone_2)) as phone,              
+        $select .= ', plg.printed_label, plg.branch_id,
+        plg.exported AS exported, plg.packet_cod AS packet_cod, plg.branch_currency, plg.branch_name_street AS name_street,
+        plg.email, u_bt.email AS billing_email,
         plg.zasilkovna_packet_id,plg.zasilkovna_packet_price,plg.weight, plg.consign_password ';
         if($shipment_id == self::ALL_ORDERS) {
             //no where statement => select all
@@ -685,8 +683,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
                         ON u_bt.virtuemart_order_id = o.virtuemart_order_id AND u_bt.address_type = "BT"
 			LEFT JOIN #__virtuemart_paymentmethods_' . $db->escape(VMLANG) . ' as pm
 			ON o.virtuemart_paymentmethod_id = pm.virtuemart_paymentmethod_id
-			RIGHT JOIN ' . $this->zas_model->getDbTableName() . ' as plg ON plg.order_number=o.order_number
-			LEFT JOIN #__virtuemart_zasilkovna_carriers as brnch ON brnch.id=plg.branch_id';
+			RIGHT JOIN ' . $this->zas_model->getDbTableName() . ' as plg ON plg.order_number=o.order_number';
     }
 
     /**

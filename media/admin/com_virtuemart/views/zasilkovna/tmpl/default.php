@@ -7,8 +7,6 @@
     JLoader::register('vmuikitAdminUIHelper', $adminTemplate . 'helpers/vmuikit_adminuihelper.php');
     vmuikitAdminUIHelper::startAdminArea($this);
 
-    /** @var VirtueMartModelZasilkovna $model */
-    $model = VmModel::getModel('zasilkovna');
     $document = JFactory::getDocument();
 
     // INCLUDE JS AND CSS

@@ -146,7 +146,6 @@ defined('_JEXEC') or die('Restricted access'); ?>
                     <!-- packet id -->
                     <td>
                         <?php
-                        $packetId = "";
                         if($order->zasilkovna_packet_id !== "0") {
                             ?>
                             <a href="<?php echo sprintf(plgVmShipmentZasilkovna::TRACKING_URL, urlencode($order->zasilkovna_packet_id)); ?>" target="_blank"><?php echo 'Z' . htmlentities($order->zasilkovna_packet_id); ?></a>

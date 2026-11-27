@@ -57,7 +57,6 @@ jQuery(function() {
 				url: packetery.savePickupPointUrl,
 				data: {
 					branch_id: pickupPoint.id,
-					branch_currency: pickupPoint.currency,
 					branch_name_street: pickupPoint.nameStreet + ", " + pickupPoint.zip,
 					branch_country: pickupPoint.country,
 					branch_carrier_id: pickupPoint.carrierId ? pickupPoint.carrierId : '',

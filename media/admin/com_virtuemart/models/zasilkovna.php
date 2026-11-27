@@ -22,7 +22,6 @@ class VirtueMartModelZasilkovna extends VmModel
 
     CONST PACKETA_WSDL = 'http://www.zasilkovna.cz/api/soap-php-bugfix.wsdl';
 
-    public $warnings = array();
     public $api_key;
 
     protected $config;
@@ -31,8 +30,6 @@ class VirtueMartModelZasilkovna extends VmModel
     public $_media_path = "";
 
     private $_db_table_name = VirtueMartModelZasilkovna\Order\Repository::PACKETERY_ORDER_TABLE_NAME;
-    public $checked_configuration = false;
-    public $config_ok = false;
 
     public $errors = array();
 
@@ -191,23 +188,18 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function checkConfiguration()
     {
-        if($this->checked_configuration) return $this->config_ok;
-        $this->checked_configuration = true;
         $key = $this->api_key;
 
         if(!$key) {
             $this->errors[] = JText::_('PLG_VMSHIPMENT_PACKETERY_API_KEY_NOT_SET');
-            $this->config_ok = false;
 
             return false;
         }
         if(!$this->httpAccessMethod()) {
             $this->errors[] = 'cannot load curl or url_fopen';
-            $this->config_ok = false;
 
             return false;
         }
-        $this->config_ok = true;
 
         return true;
     }

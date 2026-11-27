@@ -183,7 +183,7 @@ class ShipmentMethod
         $finalWeightRule = null;
         $weightRules = ($weightRules ?: []);
 
-        foreach ($weightRules as $key => $weightRule) {
+        foreach ($weightRules as $weightRule) {
             if (is_numeric($weightRule->maxWeightKg) && is_numeric($weightRule->price) && $weight <= $weightRule->maxWeightKg) {
                 if ($minWeight === null || $minWeight > $weightRule->maxWeightKg) {
                     $minWeight = $weightRule->maxWeightKg;

@@ -38,8 +38,6 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
         if(!class_exists('VmHTML'))
             require(VMPATH_ADMIN . DS . 'helpers' . DS . 'html.php');
 
-        $configModel = VmModel::getModel('config');
-
         /** @var VirtueMartModelZasilkovna $model */
         $model = VmModel::getModel();
 
@@ -47,18 +45,7 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
             $this->showLimitationsRemovedNotice();
         }
 
-        $shipModel = VmModel::getModel('shipmentmethod');
-        $shipments = $shipModel->getShipments();
-        function cmpShipments($a, $b) {
-            return strcmp($a->virtuemart_shipmentmethod_id, $b->virtuemart_shipmentmethod_id);
-        }
-
-        usort($shipments, "cmpShipments"); //sort, coz it comes in random order
-        $this->shipmentMethods = $shipments;
-
         $this->moduleVersion = VirtueMartModelZasilkovna::VERSION;
-        $this->errors = $model->errors;
-        $this->warnings = $model->warnings;
 
         $paymentModel = VmModel::getModel('paymentmethod');
         $payments = $paymentModel->getPayments();
@@ -68,8 +55,6 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
 
         usort($payments, "cmpPayments"); //sort, coz it comes in random order
         $this->paymentMethods = $payments;
-
-        $usermodel = VmModel::getModel('user');
 
         /** @var VirtueMartModelZasilkovna_orders $ordersModel */
         $ordersModel = VmModel::getModel('zasilkovna_orders');
@@ -88,35 +73,9 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
         JToolBarHelper::title(JText::_('COM_VIRTUEMART_CONFIG'), 'head vm_config_48');
 
 
-        $config = VmConfig::loadConfig();
-        unset ($config->_params['pdf_invoice']); // parameter remove and replaced by inv_os
-        $this->config = $config;
-
         $mainframe = JFactory::getApplication();
-        $this->joomlaconfig = $mainframe;
 
-        $this->userparams = JComponentHelper::getParams('com_users');
-        $this->jTemplateList = ShopFunctions::renderTemplateList(JText::_('COM_VIRTUEMART_ADMIN_CFG_JOOMLA_TEMPLATE_DEFAULT'));
-        $this->vmLayoutList = $configModel->getLayoutList('virtuemart');
-        $this->categoryLayoutList = $configModel->getLayoutList('category');
-        $this->productLayoutList = $configModel->getLayoutList('productdetails');
-        $this->noimagelist = $configModel->getNoImageList();
-        $this->orderStatusModel = $orderStatusModel;
-        $this->currConverterList = $configModel->getCurrencyConverterList();
-        $this->activeLanguages = $configModel->getActiveLanguages(VmConfig::get('active_languages'));
-        $this->orderByFields = $configModel->getProductFilterFields('browse_orderby_fields');
-        $this->searchFields = $configModel->getProductFilterFields('browse_search_fields');
-        $this->aclGroups = $usermodel->getAclGroupIndentedTree();
-
-        if(is_Dir(VmConfig::get('vmtemplate') . DS . 'images' . DS . 'availability' . DS)) {
-            $imagePath = VmConfig::get('vmtemplate') . '/images/availability/';
-        }
-        else {
-            $imagePath = '/components/com_virtuemart/assets/images/availability/';
-        }
-        $this->imagePath = $imagePath;
-
-        $this->setLayout('orders');
+        $this->setLayout('default');
 
 
         $this->addStandardDefaultViewLists($ordersModel, 'created_on');
@@ -127,7 +86,6 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
         $shipping_method_selectec_id = $mainframe->input->getInt('order_exported', 0);
         $orderslist = $ordersModel->getOrdersListByShipment($shipping_method_selectec_id);
 
-        $this->orderstatuses = $orderStates;
         $this->orderStatusOptions = $orderStatusOptions;
 
         /*

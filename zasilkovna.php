@@ -26,9 +26,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     /** @var VirtueMartModelZasilkovna */
     protected $model;
 
-    /** @var \Joomla\CMS\Session\Session */
-    protected $session;
-
     /** @var \VirtueMartModelZasilkovna\CheckoutModuleDetector */
     protected $checkoutModuleDetector;
 
@@ -59,22 +56,14 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     public function __construct(&$subject, $config) {
         parent::__construct($subject, $config);
 
-        $this->_loggable = true;
         $this->tableFields = array_keys($this->getTableSQLFields());
         $varsToPush = $this->getVarsToPush();
         self::addVarsToPushCore($varsToPush,0);
         $this->setConfigParameterable($this->_configTableFieldName, $varsToPush);
-        $this->setConvertable(
-            [
-                'min_amount',
-                'max_amount',
-                'shipment_cost' // see convertToVendorCurrency method
-            ]
-        );
         $this->model = VmModel::getModel('zasilkovna');
-        $this->session = JFactory::getSession();
+        $session = JFactory::getSession();
         $this->checkoutModuleDetector = new \VirtueMartModelZasilkovna\CheckoutModuleDetector();
-        $this->shipmentMethodStorage = new \VirtueMartModelZasilkovna\ShipmentMethodStorage($this->session);
+        $this->shipmentMethodStorage = new \VirtueMartModelZasilkovna\ShipmentMethodStorage($session);
         $this->shipmentMethodValidator = new \VirtueMartModelZasilkovna\ShipmentMethodValidator();
         $this->orderDetail = new \VirtueMartModelZasilkovna\Order\Detail();
         $this->orderRepository = new \VirtueMartModelZasilkovna\Order\Repository();
@@ -110,7 +99,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         if ($branchId) {
             $methodId = $app->input->getInt('shipment_id', 0);
             $this->shipmentMethodStorage->set($methodId, 'branch_id', $branchId);
-            $this->shipmentMethodStorage->set($methodId, 'branch_currency', $app->input->getString('branch_currency', ''));
             $this->shipmentMethodStorage->set($methodId, 'branch_name_street', $app->input->getString('branch_name_street', ''));
             $this->shipmentMethodStorage->set($methodId, 'branch_country', $app->input->getString('branch_country', ''));
             $this->shipmentMethodStorage->set($methodId, 'branch_carrier_id', $app->input->getString('branch_carrier_id', ''));
@@ -210,7 +198,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      */
     public function clearPickedDeliveryPoint($methodId) {
         $this->shipmentMethodStorage->clear($methodId, 'branch_id');
-        $this->shipmentMethodStorage->clear($methodId, 'branch_currency');
         $this->shipmentMethodStorage->clear($methodId, 'branch_name_street');
         $this->shipmentMethodStorage->clear($methodId, 'branch_country');
         $this->shipmentMethodStorage->clear($methodId, 'branch_carrier_id');
@@ -633,7 +620,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      * @author Max Milbers
      */
     public function plgVmDisplayListFEShipment(VirtueMartCart $cart, $selected, &$htmlIn) {
-        $js_html = '';
         if ($this->getPluginMethods($cart->vendorId) === 0) {
             return FALSE;
         }
@@ -756,7 +742,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         }
 
         if ($shouldIncludeTailBlock) {
-            $tailBlockHtml = $this->getTailBlockHtml($activeCheckout, $countryCode, $langCode, $carrierId);
+            $tailBlockHtml = $this->getTailBlockHtml($activeCheckout, $langCode);
             $html[$key] .= $tailBlockHtml;
         }
 
@@ -1057,16 +1043,12 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
     /**
      * @param \VirtueMartModelZasilkovna\CheckoutModules\AbstractResolver $activeCheckout
-     * @param string $country2code
      * @param string $langCode
-     * @param int|null $carrierId
      * @return string
      */
     public function getTailBlockHtml(
         \VirtueMartModelZasilkovna\CheckoutModules\AbstractResolver $activeCheckout,
-        $country2code,
-        $langCode,
-        $carrierId
+        $langCode
     ) {
         $this->renderer->setTemplate($activeCheckout->getTailBlock());
 
@@ -1084,17 +1066,13 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             [
                 'savePickupPointUrl' => $this->createSignalUrl('saveSelectedPoint'),
                 'apiKey' => $this->model->api_key,
-                'country' => $country2code,
                 'language' => $langCode,
                 'version' => $this->getVersionString(),
                 'widgetJsUrl' => $this->model->_media_url . 'js/widget.js?v=' . filemtime($this->model->_media_path . 'js/widget.js'),
                 'errorPickupPointNotSelected' => \JText::_('PLG_VMSHIPMENT_PACKETERY_SHIPMENT_NOT_SELECTED'),
                 'tailBlockJsPath' => $tailBlockJsPath,
             ];
-        
-        if ($carrierId) {
-            $templateVariables['carriers'] = $carrierId;
-        }
+
         $this->renderer->setVariables($templateVariables);
 
         return $this->renderer->renderToString();

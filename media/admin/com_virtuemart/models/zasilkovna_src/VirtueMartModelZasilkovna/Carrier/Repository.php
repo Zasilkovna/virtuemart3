@@ -32,7 +32,6 @@ class Repository
         $valuesImploded = implode(', ', $values);
         $onDuplicatesImploded = implode(', ', $onDuplicates);
 
-        $db = \JFactory::getDBO();
         $db->setQuery( "INSERT INTO #__virtuemart_zasilkovna_carriers ($columnsImploded) VALUES ($valuesImploded) ON DUPLICATE KEY UPDATE $onDuplicatesImploded;");
         $db->execute();
     }
@@ -88,7 +87,6 @@ class Repository
             $db->setQuery(sprintf("
                 SELECT vzc.id,
                        vzc.name,
-                       vzc.country,
                        vc.virtuemart_country_id AS vm_country
                 FROM #__virtuemart_zasilkovna_carriers vzc
                 LEFT JOIN #__virtuemart_countries vc
@@ -115,12 +113,9 @@ class Repository
                    vzc.name, 
                    vzc.country, 
                    vzc.deleted,
-                   vc.virtuemart_country_id AS vm_country,
                    vzc.has_carrier_direct_label,
                    vzc.is_pickup_points
                 FROM #__virtuemart_zasilkovna_carriers vzc
-                LEFT JOIN #__virtuemart_countries vc 
-                    ON UCASE(vzc.country) = vc.country_2_code
                 WHERE id = %d
                 ",
                 $carrierId

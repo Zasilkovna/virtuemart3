@@ -224,7 +224,6 @@ class VirtuemartControllerZasilkovna extends VmController
             foreach ($failedOrders as $failedOrder) {
                 $app->enqueueMessage($failedOrder['order_number'] . ": " . $failedOrder['message'], 'warning');
             }
-            $this->messageType = FlashMessage::TYPE_ERROR;
         }
 
         $this->setRedirectWithMessage($this->redirectPath, $message);
@@ -244,11 +243,11 @@ class VirtuemartControllerZasilkovna extends VmController
     /**
      * @param $redirectPath
      * @param FlashMessage|null $message
-     * @return JControllerLegacy
+     * @return void
      */
     public function setRedirectWithMessage($redirectPath, FlashMessage $message = null)
     {
-        return $this->setRedirect(
+        $this->setRedirect(
             $redirectPath,
             $message ? $message->getMessage() : null,
             $message ? $message->getType() : null);
