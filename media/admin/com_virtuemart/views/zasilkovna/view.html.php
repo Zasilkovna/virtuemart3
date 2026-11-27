@@ -25,7 +25,6 @@ if(!class_exists('VmViewAdmin')) require(JPATH_VM_ADMINISTRATOR . DS . 'helpers'
 jimport('joomla.version');
 /** @var VirtueMartModelZasilkovna $zas_model */
 $zas_model = VmModel::getModel('zasilkovna');
-$zas_model->loadLanguage();
 $zas_model->checkConfiguration();
 
 /**

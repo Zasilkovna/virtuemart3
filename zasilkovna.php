@@ -408,33 +408,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     }
 
     /**
-     * return total cart weight
-     *
-     * @param $cart
-     * @return float|int
-     */
-    public function getCartWeight($cart){
-        $conversionArray = array(
-            'KG'   => 1,
-            'G'    => 1000,
-            'MG'   => 1000000,
-            'LB'   => 2.20462262,
-            'OZ'   => 35.2739619
-        );
-
-        $totalWeight = 0;
-
-        foreach ($cart->products as $product){
-            if( isset($conversionArray[$product->product_weight_uom]) ){
-                $totalWeight += (($product->product_weight/$conversionArray[$product->product_weight_uom])*$product->quantity);
-            }else{
-                $totalWeight += ($product->product_weight*$product->quantity);
-            }
-        }
-        return $totalWeight;
-    }
-
-    /**
      * @return string versionString
      */
     function getVersionString(){
@@ -1014,12 +987,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      */
     function getOrderShipmentHtml(\VirtueMartModelZasilkovna\Order\Order $order)
     {
-        if (!$order) {
-            return '';
-        }
-
-        JFactory::getLanguage()->load('plg_vmshipment_zasilkovna');
-
         $html = '<table class="adminlist">' . "\n";
         $html .= $this->getHtmlRowBE('PLG_VMSHIPMENT_PACKETERY_SHIPPING_NAME', $order->getShipmentName());
         if (!$order->isHomeDelivery()) {

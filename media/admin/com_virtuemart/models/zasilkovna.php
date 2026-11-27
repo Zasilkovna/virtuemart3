@@ -335,16 +335,6 @@ class VirtueMartModelZasilkovna extends VmModel
     }
 
     /**
-     *
-     */
-    public function loadLanguage()
-    {
-        $language = JFactory::getLanguage();
-        $language->load('plg_vmshipment_zasilkovna', JPATH_ADMINISTRATOR, NULL, true);
-        $language->load('plg_vmshipment_zasilkovna', JPATH_SITE, NULL, true);
-    }
-
-    /**
      * @param int $shipmentMethodId
      * @return \VirtueMartModelZasilkovna\ShipmentMethod
      */

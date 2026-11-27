@@ -15,8 +15,6 @@
     $model = VmModel::getModel('zasilkovna');
     $document = JFactory::getDocument();
 
-    $model->loadLanguage();
-
     // INCLUDE JS AND CSS
     $document->addStyleSheet(JUri::root().'media/com_zasilkovna/media/css/admin.css?v=' . filemtime(JPATH_ROOT . '/media/com_zasilkovna/media/css/admin.css'));
 

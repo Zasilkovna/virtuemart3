@@ -21,10 +21,7 @@ use VirtueMartModelZasilkovna\FlashMessage;
 // Check to ensure this file is included in Joomla!
 defined('_JEXEC') or die('Restricted access');
 
-if(!class_exists('VmController')) require(VMPATH_ADMIN . DS . 'helpers' . DS . 'vmcontroller.php');
-
-/** @var VirtueMartModelZasilkovna */
-VmModel::getModel('zasilkovna')->loadLanguage();
+if(!class_exists('plgVmShipmentZasilkovna')) require_once VMPATH_ROOT . '/plugins/vmshipment/zasilkovna/zasilkovna.php';
 
 use VirtueMartModelZasilkovna\Label;
 
