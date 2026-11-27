@@ -17,7 +17,6 @@ defined('_JEXEC') or die();
  */
 
 JFormHelper::loadFieldClass('list');
-jimport('joomla.form.formfield');
 
 class JFormFieldVmZasilkovnaCountries extends JFormFieldList {
 

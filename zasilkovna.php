@@ -1,7 +1,6 @@
 <?php
 
 use Joomla\CMS\Toolbar\Button\LinkButton;
-use Joomla\CMS\Toolbar\Button\SeparatorButton;
 use VirtueMartModelZasilkovna\ShipmentMethod;
 use VirtueMartModelZasilkovna\Carrier\VendorGroups;
 
@@ -22,9 +21,7 @@ spl_autoload_register(
 class plgVmShipmentZasilkovna extends vmPSPlugin
 {
     const DEFAULT_WEIGHT_UNIT = 'KG';
-    const TEMPLATES_DIR = JPATH_ADMINISTRATOR . DS . 'components' . DS . 'com_virtuemart' . DS . 'views' . DS . 'zasilkovna' . DS . 'tmpl';
     const TRACKING_URL = 'https://tracking.app.packeta.com/%s';
-    const ZASILKOVNA_OLD_RECREATE_KEY_VALUE = 'zasilkovna_old_recreate_key_value';
 
     /** @var VirtueMartModelZasilkovna */
     protected $model;
@@ -171,15 +168,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         }
 
         jExit();
-    }
-
-    /**
-     * Create the table for this plugin if it does not yet exist.
-     *
-     * @author Valérie Isaksen
-     */
-    public function getVmPluginCreateTableSQL() {
-        return $this->createTableSQL('zasilkovna');
     }
 
     /**
@@ -594,27 +582,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     }
 
     /**
-     * Create the table for this plugin if it does not yet exist.
-     * This functions checks if the called plugin is active one.
-     * When yes it is calling the standard method to create the tables
-     *
-     * @author Valérie Isaksen
-     *
-     */
-    function plgVmOnStoreInstallShipmentPluginTable($jplugin_id) {
-        $return = $this->onStoreInstallPluginTable($jplugin_id);
-
-        $oldRecreateIndexes = VmConfig::get(self::ZASILKOVNA_OLD_RECREATE_KEY_VALUE, -1);
-        if ($oldRecreateIndexes !== -1) {
-            VmConfig::set('reCreaKey', $oldRecreateIndexes);
-        }
-
-        VmConfig::set(self::ZASILKOVNA_OLD_RECREATE_KEY_VALUE, -1);
-
-        return $return;
-    }
-
-    /**
      * This event is fired after the shipment method has been selected. It can be used to store
      * additional payment info in the cart.
      *
@@ -1006,45 +973,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     }
 
     /**
-     * This method is fired when showing when priting an Order
-     * It displays the the payment method-specific data.
-     *
-     * @param integer $order_number The order ID
-     * @param integer $virtuemart_shipmentmethod_id method used for this order
-     * @return mixed Null when for payment methods that were not selected, text (HTML) otherwise
-     * @author Valerie Isaksen
-     */
-    function plgVmonShowOrderPrint($order_number, $virtuemart_shipmentmethod_id) {
-        if(!($this->selectedThisByMethodId($virtuemart_shipmentmethod_id))) {
-            return NULL;
-        }
-
-        $html = $this->onShowOrderPrint($order_number, $virtuemart_shipmentmethod_id);
-
-        return $html;
-    }
-
-    /**
-     * @param $name
-     * @param $id
-     * @param $data
-     * @return mixed
-     */
-    function plgVmDeclarePluginParamsShipment($name, $id, &$data) {
-        return $this->declarePluginParams('shipment', $name, $id, $data);
-    }
-
-    /**
-     * @param $name
-     * @param $id
-     * @param $table
-     * @return mixed
-     */
-    function plgVmSetOnTablePluginParamsShipment($name, $id, &$table) {
-        return $this->setOnTablePluginParams($name, $id, $table);
-    }
-
-    /**
      * @param $data
      * @param \TableShipmentmethods $table
      * @return void
@@ -1131,8 +1059,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         } else {
             $resortedClone = $method->getResortedClone();
             $data = $resortedClone->toArray();
-            // save old value of setting for recreation of indexes
-            VmConfig::set(self::ZASILKOVNA_OLD_RECREATE_KEY_VALUE, VmConfig::get('reCreaKey', 1));
             //turn off recreation of indexes
             VmConfig::set('reCreaKey', 0);
         }

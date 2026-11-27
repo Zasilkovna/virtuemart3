@@ -4,7 +4,6 @@ use VirtueMartModelZasilkovna\ShipmentMethod;
 defined('_JEXEC') or die();
 
 JFormHelper::loadFieldClass('list');
-jimport('joomla.form.formfield');
 
 class JFormFieldVmZasilkovnaCarriers extends JFormFieldList
 {

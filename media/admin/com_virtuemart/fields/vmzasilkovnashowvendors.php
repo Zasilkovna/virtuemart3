@@ -4,8 +4,6 @@ use VirtueMartModelZasilkovna\ShipmentMethod;
 
 defined('_JEXEC') or die('Restricted access');
 
-jimport('joomla.form.formfield');
-
 class JFormFieldVmZasilkovnaShowVendors extends JFormFieldHidden
 {
 
