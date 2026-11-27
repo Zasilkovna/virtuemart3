@@ -19,21 +19,6 @@ spl_autoload_register(
     }
 );
 
-if(!class_exists('vmPSPlugin'))
-    require(JPATH_VM_PLUGINS . DS . 'vmpsplugin.php');
-if(!class_exists('calculationHelper')) {
-    require(JPATH_VM_ADMINISTRATOR . DS . 'helpers' . DS . 'calculationh.php');
-}
-if(!class_exists('CurrencyDisplay')) {
-    require(JPATH_VM_ADMINISTRATOR . DS . 'helpers' . DS . 'currencydisplay.php');
-}
-if(!class_exists('VirtueMartModelVendor')) {
-    require(JPATH_VM_ADMINISTRATOR . DS . 'models' . DS . 'vendor.php');
-}
-
-require_once VMPATH_ADMIN . '/fields/vmzasilkovnacountries.php';
-require_once VMPATH_ADMIN . '/fields/vmzasilkovnahdcarriers.php';
-
 class plgVmShipmentZasilkovna extends vmPSPlugin
 {
     const DEFAULT_WEIGHT_UNIT = 'KG';
