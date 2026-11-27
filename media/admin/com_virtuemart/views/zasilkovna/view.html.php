@@ -21,8 +21,6 @@ defined('_JEXEC') or die('Restricted access');
 
 // Load the view framework
 if(!class_exists('VmViewAdmin')) require(JPATH_VM_ADMINISTRATOR . DS . 'helpers' . DS . 'vmviewadmin.php');
-//jimport('joomla.html.pane');
-jimport('joomla.version');
 /** @var VirtueMartModelZasilkovna $zas_model */
 $zas_model = VmModel::getModel('zasilkovna');
 $zas_model->checkConfiguration();

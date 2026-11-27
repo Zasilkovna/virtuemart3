@@ -264,7 +264,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
         $billing=$order['details']['BT'];
         $shipping=$order['details']['ST'];
-        //    $shippingDetails = $order['details']['ST'];
 
         // IF BILLING AND SHIPPING DETAILS ARE DIFFERENT USE SHIPPING DETAILS
         if((int)$billing->STsameAsBT === 0){

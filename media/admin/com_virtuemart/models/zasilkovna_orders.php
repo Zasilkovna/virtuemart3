@@ -374,8 +374,6 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         echo '"version 8"'.PHP_EOL.PHP_EOL;
 
         foreach($ordersForExport as $row) {
-            //foreach ($row as $key => $col)if(empty($col))$row[$key]="";
-
             $order = array(
                 $row['order_number'],
                 $row['recipient_firstname'],
@@ -431,15 +429,10 @@ class VirtueMartModelZasilkovna_orders extends VmModel
             $q = "UPDATE " . $this->zas_model->getDbTableName() . " SET ";
             $set_q = array();
             if ((int)$order['submitted'] === 1) {
-                //$set_q[] = " zasilkovna_packet_id = " . $order['zasilkovna_packet_id'];
                 continue; // skip update of order if order is submitted
             }
             else {
-				//$fmt = new NumberFormatter( 'de_DE', NumberFormatter::DECIMAL );
-
                 $set_q[] = " packet_cod = " . (float) str_replace(',', '.', $order['packet_cod']) . " ";
-                //$set_q[] = " email = '" . $db->escape($order['email']) . "' ";
-                //$set_q[] = " phone = '" . $db->escape($order['phone']) . "' ";
 
                 if ($order['zasilkovna_packet_price'] === '') {
                     $order['zasilkovna_packet_price'] = $this->getOrderTotal($order['order_number']);
@@ -607,30 +600,6 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     }
 
     /**
-    public function convertToBranchCurrency($value, $fromCurrency, $toCurrency) {
-        $this->createConvertInstance();
-        $branch_currency = strtoupper($toCurrency);
-        $total = $this->_currencyConverter->convert($value, strtoupper($fromCurrency), $branch_currency);
-        if($branch_currency == 'CZK') {
-            $total = round($total);
-        }
-        else {
-            $total = round($total, 2);
-        }
-
-        return $total;
-    }
-	 */
-
-
-    /**
-    private function csv_escape($s) {
-        return str_replace('"', '\"', $s);
-    }
-	 */
-
-
-    /**
      * Validates phone number and returns NULL if not valid
      * @param string|null $value
      * @return string|null
@@ -658,7 +627,6 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         $res = $db->loadResult();
         if(!$res) return array();
 
-        //$this->_noLimit = $noLimit;
         $select = " o.*, CONCAT_WS(' ',u.first_name,u.middle_name,u.last_name) AS order_name "
             . ',pm.payment_name AS payment_method';
         $from = $this->getZasilkovnaOrdersListQuery();
