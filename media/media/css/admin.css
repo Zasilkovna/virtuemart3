@@ -41,11 +41,6 @@
     white-space: nowrap;
 }
 
-.zasilkovna.table thead th {
-    font-size: 0.75rem;
-    vertical-align: top;
-}
-
 .zasilkovna img {
     max-width: none;
 }

@@ -164,6 +164,8 @@ class ShipmentMethod
         $countryRule = $this->getPricingRuleForCountry($countryId);
         $weightRules = null;
 
+        // The validator calls this method also for a manual POST with an empty rule
+        // (pricingRules0=""). Then $countryRule is "" and the check prevents a PHP warning.
         if ($countryRule) {
             $weightRules = $countryRule->weightRules;
         }
@@ -172,7 +174,7 @@ class ShipmentMethod
     }
 
     /**
-     * @param iterable $weightRules
+     * @param iterable|null $weightRules
      * @param float $weight
      * @return \stdClass|null
      */

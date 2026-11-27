@@ -158,10 +158,7 @@ class ShipmentMethodValidator
         $blockingCountries = $shipmentMethod->getBlockingCountries();
         $allowedCountries = $shipmentMethod->getAllowedCountries();
 
-        if ($shippingType === ShipmentMethod::SHIPPING_TYPE_PICKUPPOINTS && $hdCarrierId !== null) {
-            $report->addError('HD_CARRIER_REDUNDANT_FOR_PP');
-        }
-
+        // Guards a manual POST with an unknown type, e.g. shipping_type=foo.
         if ($shippingType === ShipmentMethod::SHIPPING_TYPE_HDCARRIERS) {
             if ($hdCarrierId === null) {
                 $report->addError('NO_HD_CARRIER_SELECTED');

@@ -7,8 +7,6 @@
 
 defined('_JEXEC') or die('Restricted access');
 
-if(!class_exists('VmModel')) require(VMPATH_ADMIN . DS . 'helpers' . DS . 'vmmodel.php');
-
 if(!class_exists('plgVmShipmentZasilkovna')) require_once VMPATH_ROOT . '/plugins/vmshipment/zasilkovna/zasilkovna.php';
 
 /**
@@ -79,7 +77,6 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function getConfig($path, $default = NULL){
         $path = explode('/', $path);
-        if( count($path) < 1 ) return NULL;
         $conf = $this->config;
         foreach ($path as $s){
             if( isset( $conf[$s] ) )$conf = $conf[$s];
@@ -123,9 +120,6 @@ class VirtueMartModelZasilkovna extends VmModel
         $db = JFactory::getDBO();
         $db->setQuery($q);
         $obj = $db->loadObject();
-        if (empty($obj)) {
-            return null;
-        }
 
         return $obj->extension_id;
     }
@@ -261,7 +255,7 @@ class VirtueMartModelZasilkovna extends VmModel
     public function updateCarriers()
     {
         $language = JFactory::getLanguage();
-        $language2code = $language ? substr($language->getTag(), 0, 2) : 'en';
+        $language2code = substr($language->getTag(), 0, 2);
         try {
             $carriers = $this->carrierDownloader->run($language2code);
         } catch (\VirtueMartModelZasilkovna\Carrier\DownloadException $e) {
@@ -325,10 +319,8 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function raiseErrors(\Joomla\CMS\Application\AdministratorApplication $app)
     {
-        if(is_array($this->errors)) {
-            foreach($this->errors as $error) {
-                $app->enqueueMessage($error, 'warning');
-            }
+        foreach($this->errors as $error) {
+            $app->enqueueMessage($error, 'warning');
         }
     }
 
@@ -369,10 +361,6 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function filterCarriersByShipmentMethod($carriers, $shipmentMethodId)
     {
-        if (!$shipmentMethodId) {
-            return [];
-        }
-
         $method = $this->getPacketeryShipmentMethod($shipmentMethodId);
         $countries = $method->getAllowedCountries();
         $blockingCountries = $method->getBlockingCountries();

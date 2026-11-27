@@ -158,7 +158,7 @@ class VirtuemartControllerZasilkovna extends VmController
                 new Label\Format($format),
                 (int)$postData['label_first_page_skip']
             );
-            if ($fromOrderDetail === true && $result !== []) {
+            if ($fromOrderDetail === true) {
                 $result = $this->zasOrdersModel->printPacketaLabels(
                     $packetIds,
                     new Label\Format($format),
@@ -191,11 +191,7 @@ class VirtuemartControllerZasilkovna extends VmController
         $this->zasOrdersModel->cancelOrderSubmitToZasilkovna($_GET['cancel_order_id']);
 
         // Create message content.
-        $message = null;
-
-        if ($this->setRedirect($this->redirectPath)) {
-            $message = new FlashMessage(JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_SUBMIT_CANCELED'), FlashMessage::TYPE_MESSAGE);
-        }
+        $message = new FlashMessage(JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_SUBMIT_CANCELED'), FlashMessage::TYPE_MESSAGE);
 
         $this->setRedirectWithMessage($this->redirectPath, $message);
     }
@@ -306,6 +302,7 @@ class VirtuemartControllerZasilkovna extends VmController
         $model = VmModel::getModel('zasilkovna');
         $config = $model->loadConfig();
 
+        // Guards a config value false set outside the admin; the admin only writes true.
         if (!isset($config[self::ZASILKOVNA_LIMITATIONS_REMOVED_NOTICE_DISMISSED]) || $config[self::ZASILKOVNA_LIMITATIONS_REMOVED_NOTICE_DISMISSED] === false) {
             $config[self::ZASILKOVNA_LIMITATIONS_REMOVED_NOTICE_DISMISSED] = true;
             $model->updateConfig($config);

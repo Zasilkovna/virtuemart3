@@ -12,8 +12,6 @@
 // Check to ensure this file is included in Joomla!
 defined('_JEXEC') or die('Restricted access');
 
-if(!class_exists('VmModel')) require(JPATH_VM_ADMINISTRATOR . DS . 'helpers' . DS . 'vmmodel.php');
-
 use VirtueMartModelZasilkovna\Label;
 
 /**
@@ -186,7 +184,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         $exportedOrdersNumber = array();
         foreach($ordersForExport as $order) {
             try {
-                if(isset($order['zasilkovna_packet_id']) && ($order['zasilkovna_packet_id'] != 0)) {//some better check?
+                if($order['zasilkovna_packet_id'] != 0) {
                     throw new Exception(JTEXT::_('PLG_VMSHIPMENT_PACKETERY_ALREADY_SUBMITTED'));
                 }
                 $attributes = array(
@@ -267,6 +265,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     }
 
     public function cancelOrderSubmitToZasilkovna($order_id) {
+        // Guards a manual request without cancel_order_id; the UI link always sends it.
         if(!isset($order_id)) return false;
         $db = JFactory::getDBO();
         $q = "UPDATE " . $this->zas_model->getDbTableName() . " SET `exported` = 0, `zasilkovna_packet_id` = 0, `carrier_number` = NULL, `consign_password` = NULL WHERE `virtuemart_order_id` = " . (int)$order_id . ";";
@@ -464,6 +463,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
                     $set_q[] = " adult_content = 0";
                 }
             }
+            // Only a manual POST sends these fields, e.g. orders[0][address]=Main 1.
             foreach(array('address', 'city', 'zip_code') as $field) {
                 if(isset($order[$field])) {
                     $set_q[] = " " . $field . " = '" . $db->escape($order[$field]) . "' ";
@@ -551,9 +551,6 @@ class VirtueMartModelZasilkovna_orders extends VmModel
             if (!$match) {
                 $houseNumber = null;
                 $street = $row['address'];
-            } elseif (!isset($streetMatches[4])) {
-                $houseNumber = null;
-                $street = $streetMatches[1];
             } else {
                 $houseNumber = (!empty($streetMatches[3])) ? $streetMatches[3] . "/" . $streetMatches[4] : $streetMatches[4];
                 $street = $streetMatches[1];
@@ -666,12 +663,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
             $whereString = '';
         }
 
-        if ($app->get('view') == 'orders') {
-            $ordering = $this->_getOrdering();
-        }
-        else {
-            $ordering = ' order by o.modified_on DESC';
-        }
+        $ordering = ' order by o.modified_on DESC';
 
         $this->_data = $this->exeSortSearchListQuery(0, $select, $from, $whereString, '', $ordering);
 

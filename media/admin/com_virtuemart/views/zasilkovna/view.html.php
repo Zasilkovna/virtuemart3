@@ -19,8 +19,6 @@
 // Check to ensure this file is included in Joomla!
 defined('_JEXEC') or die('Restricted access');
 
-// Load the view framework
-if(!class_exists('VmViewAdmin')) require(JPATH_VM_ADMINISTRATOR . DS . 'helpers' . DS . 'vmviewadmin.php');
 /** @var VirtueMartModelZasilkovna $zas_model */
 $zas_model = VmModel::getModel('zasilkovna');
 $zas_model->checkConfiguration();
@@ -39,8 +37,6 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
 
         if(!class_exists('VmHTML'))
             require(VMPATH_ADMIN . DS . 'helpers' . DS . 'html.php');
-        if(!class_exists('VmImage'))
-            require(VMPATH_ADMIN . DS . 'helpers' . DS . 'image.php');
 
         $configModel = VmModel::getModel('config');
 
@@ -77,8 +73,6 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
 
         /** @var VirtueMartModelZasilkovna_orders $ordersModel */
         $ordersModel = VmModel::getModel('zasilkovna_orders');
-
-        if(!class_exists('vmPSPlugin')) require(JPATH_VM_PLUGINS . DS . 'vmpsplugin.php');
 
         $orderStatusModel = VmModel::getModel('orderstatus');
         $orderStates = $orderStatusModel->getOrderStatusList();

@@ -142,15 +142,11 @@ class Detail
     }
     
     /**
-     * @param Order|null $order
+     * @param Order $order
      * @return string
      */
-    public function renderPrintLabelForm(Order $order = null)
+    public function renderPrintLabelForm(Order $order)
     {
-        if (!$order) {
-            return '';
-        }
-
         $labelFormatType = $this->getLabelFormatType($order);
 
         $this->renderer->setVariables([

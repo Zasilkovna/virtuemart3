@@ -1,4 +1,4 @@
-// TOS and Packeta point validation works in OPC from VM3
+// TOS and Packeta point validation in one-page checkout
 jQuery(function(){
     setTimeout(function(){
         Virtuemart.bCheckoutButton = function(e) {

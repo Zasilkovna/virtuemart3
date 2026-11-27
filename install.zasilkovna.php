@@ -63,7 +63,6 @@ function recurse_delete($dir, $ignore = false) {
  */
 class plgVmShipmentZasilkovnaInstallerScript {
 
-    private $migratingPricingRules = false;
     const VM_MENU_ENTRY = 'Packeta';
     const VM_MENU_ENTRY_VIEW = 'zasilkovna';
     const PLUGIN_ALIAS = 'com-zasilkovna';
@@ -81,8 +80,6 @@ class plgVmShipmentZasilkovnaInstallerScript {
 
             VmConfig::loadConfig();
         }
-
-        if(!class_exists('GenericTableUpdater')) require(VMPATH_ADMIN .'/helpers/tableupdater.php');
     }
 
 	/**
@@ -142,9 +139,6 @@ class plgVmShipmentZasilkovnaInstallerScript {
     function endsWith($haystack, $needle)
     {
         $length = strlen($needle);
-        if ($length == 0) {
-            return true;
-        }
 
         return (substr($haystack, -$length) === $needle);
     }
@@ -230,7 +224,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
      */
     private function addBackendJoomlaMenuEntry()
     {
-        JTable::addIncludePath(VMPATH_ROOT . '/administrator/components/com_menus/tables');
+        // Selects the administrator client for the menu model in the CLI install.
         JModelLegacy::addIncludePath(VMPATH_ROOT . '/administrator/components/com_menus/models', 'MenusModel');
 
         $db = JFactory::getDbo();
@@ -407,11 +401,10 @@ class plgVmShipmentZasilkovnaInstallerScript {
         /** @var \VirtueMartModelZasilkovna $model */
         $model = VmModel::getModel('zasilkovna');
         $config = $model->loadConfig();
-        if ($this->migratingPricingRules || empty($config) || isset($config['pricing_rules_migration_completed_at'])) {
+        if (empty($config) || isset($config['pricing_rules_migration_completed_at'])) {
             return;
         }
 
-        $this->migratingPricingRules = true;
         echo 'Migrating pricing rules.<br>';
 
         /** @var \VirtueMartModelShipmentmethod $shipmentmethodModel */
@@ -570,8 +563,6 @@ class plgVmShipmentZasilkovnaInstallerScript {
         $config = $model->loadConfig();
         $config['pricing_rules_migration_completed_at'] = (new \DateTime())->format(\DateTime::ISO8601);
         $model->updateConfig($config);
-
-        $this->migratingPricingRules = false;
     }
 
     /**
