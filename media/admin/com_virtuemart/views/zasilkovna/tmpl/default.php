@@ -5,11 +5,7 @@
 
     $adminTemplate = VMPATH_ROOT . '/administrator/templates/vmadmin/html/com_virtuemart/';
     JLoader::register('vmuikitAdminUIHelper', $adminTemplate . 'helpers/vmuikit_adminuihelper.php');
-    if (version_compare(JVERSION, '4.0.0', '>=')) {
-        vmuikitAdminUIHelper::startAdminArea($this);
-    } else {
-        AdminUIHelper::startAdminArea($this);
-    }
+    vmuikitAdminUIHelper::startAdminArea($this);
 
     /** @var VirtueMartModelZasilkovna $model */
     $model = VmModel::getModel('zasilkovna');
@@ -28,11 +24,7 @@
         'config' => JText::_('PLG_VMSHIPMENT_PACKETERY_CONFIG_TAB'),
         'carriers' => JText::_('PLG_VMSHIPMENT_PACKETERY_CARRIERS_TAB'),
     ];
-    if (version_compare(JVERSION, '4.0.0', '>=')) {
-        vmuikitAdminUIHelper::buildTabs($this, $tabs);
-    } else {
-        AdminUIHelper::buildTabs($this, $tabs);
-    }
+    vmuikitAdminUIHelper::buildTabs($this, $tabs);
     ?>
     <!-- Hidden Fields -->
     <input type="hidden" name="task" value="" />
@@ -43,11 +35,7 @@
     ?>
 </form>
 <?php
-if (version_compare(JVERSION, '4.0.0', '>=')) {
-    vmuikitAdminUIHelper::endAdminArea();
-} else {
-    AdminUIHelper::endAdminArea();
-}
+vmuikitAdminUIHelper::endAdminArea();
 ?>
 <script>
     if (jQuery('joomla-toolbar-button'.length > 0)) {

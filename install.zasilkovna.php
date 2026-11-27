@@ -230,10 +230,6 @@ class plgVmShipmentZasilkovnaInstallerScript {
      */
     private function addBackendJoomlaMenuEntry()
     {
-        if (version_compare(JVERSION, '4.0.0', '<')) {
-            return;
-        }
-
         JTable::addIncludePath(VMPATH_ROOT . '/administrator/components/com_menus/tables');
         JModelLegacy::addIncludePath(VMPATH_ROOT . '/administrator/components/com_menus/models', 'MenusModel');
 
@@ -644,10 +640,6 @@ class plgVmShipmentZasilkovnaInstallerScript {
         $q = sprintf("DELETE FROM #__virtuemart_adminmenuentries WHERE `view` = '%s';", self::VM_MENU_ENTRY_VIEW);
         $db->setQuery($q);
         $db->execute();
-
-        if (version_compare(JVERSION, '4.0.0', '<')) {
-            return;
-        }
 
         $alias = self::PLUGIN_ALIAS;
         $query = $db->getQuery(true)

@@ -106,11 +106,8 @@ fieldset {
 .uk-card-body #showPacketeryUpdateOrderDetail .vmicon-16-editadd {
     float: left;
     margin-right: 5px;
-    top: 5px;
-}
-
-.uk-card-body #showPacketeryUpdateOrderDetail .vmicon-16-editadd.jm4 {
     position: relative;
+    top: 5px;
 }
 
 .mb-4 {
