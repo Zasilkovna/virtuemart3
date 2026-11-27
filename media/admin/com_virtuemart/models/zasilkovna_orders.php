@@ -687,14 +687,6 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         }
 
         $app = JFactory::getApplication();
-        if ($search = (string)$app->get('search')) {
-
-            $search = '"%' . $this->_db->getEscaped($search, true) . '%"';
-
-            $where[] = ' ( u.first_name LIKE ' . $search . ' OR u.middle_name LIKE ' . $search . ' OR u.last_name LIKE ' . $search . ' OR `order_number` LIKE ' . $search . ')';
-        }
-
-
         if ($order_status_code = (string)$app->input->get('order_status_code')) {
             $where[] = ' o.order_status = "' . $db->escape($order_status_code) . '" ';
         }
