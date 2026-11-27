@@ -26,8 +26,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     const TRACKING_URL = 'https://tracking.app.packeta.com/%s';
     const ZASILKOVNA_OLD_RECREATE_KEY_VALUE = 'zasilkovna_old_recreate_key_value';
 
-    public static $_this = false;
-
     /** @var VirtueMartModelZasilkovna */
     protected $model;
 

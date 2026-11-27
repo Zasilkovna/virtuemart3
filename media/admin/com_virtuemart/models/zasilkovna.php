@@ -29,8 +29,6 @@ class VirtueMartModelZasilkovna extends VmModel
 
     protected $config;
 
-    public $_zas_url = "http://www.zasilkovna.cz/";
-
     public $_media_url = "";
     public $_media_path = "";
 
