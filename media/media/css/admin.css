@@ -49,10 +49,6 @@ fieldset {
     margin: 35px 0 35px 10px;
 }
 
-.repeater {
-    width: 40%;
-}
-
 .invalid {
     border-color: red !important;
 }
