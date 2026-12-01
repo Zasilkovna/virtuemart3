@@ -70,7 +70,7 @@ class VirtueMartModelZasilkovna extends VmModel
      *
      * @param string $path Path to config
      * @param mixed|null $default Default value
-     * @return mixed|null for shipments that aren't active, text (HTML) otherwise
+     * @return mixed|null Config value, or $default if the path does not exist
      */
     public function getConfig($path, $default = NULL){
         $path = explode('/', $path);

@@ -86,9 +86,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
 	 * Called before any type of action
 	 *
 	 * @param   string $route Which action is happening (install|uninstall|discover_install)
-	 * @param   JAdapterInstance|PluginAdapter $adapter The object responsible for running this script
-	 *
-	 * @return  boolean  True on success
+	 * @param   PluginAdapter $adapter The object responsible for running this script
 	 */
 	public function preflight($route, $adapter) {
 	    $this->fromVersion = $this->getExtensionVersion();
@@ -147,9 +145,9 @@ class plgVmShipmentZasilkovnaInstallerScript {
      * Called after any type of action
      *
      * @param   string $route Which action is happening (install|uninstall|discover_install)
-     * @param   JAdapterInstance|PluginAdapter $adapter The object responsible for running this script
+     * @param   PluginAdapter $adapter The object responsible for running this script
      *
-     * @return  boolean  True on success
+     * @return  bool|void
      */
     public function postflight($route, $adapter)
     {
@@ -361,9 +359,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
 	/**
 	 * Called on update
 	 *
-	 * @param   JAdapterInstance|PluginAdapter $adapter The object responsible for running this script
-	 *
-	 * @return  boolean  True on success
+	 * @param   PluginAdapter $adapter The object responsible for running this script
 	 */
 	public function update($adapter) {
         // update of admin part of module
@@ -557,7 +553,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
     /**
      * Called on uninstallation
      *
-     * @param   JAdapterInstance|PluginAdapter $adapter The object responsible for running this script
+     * @param   PluginAdapter $adapter The object responsible for running this script
      */
     public function uninstall($adapter) {
         $db = JFactory::getDBO();

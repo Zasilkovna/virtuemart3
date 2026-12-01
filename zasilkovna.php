@@ -458,14 +458,14 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             return false;
         }
 
-        // 3) Check if default free shipping criteria is met.
+        // 2) Check if default free shipping criteria is met.
         $defaultLimit = $method->getGlobalFreeShipping();
 
         if (is_numeric($defaultLimit) && $orderPrice >= (float)$defaultLimit) {
             return TRUE;
         }
 
-        // 4) Free shipping is not available.
+        // 3) Free shipping is not available.
         return FALSE;
     }
 
@@ -518,7 +518,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             return $resolvedPrice;
         }
 
-        // 4) Return default delivery price.
+        // 3) Return default delivery price.
         return $defaultPrice;
     }
 
@@ -603,7 +603,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      * @param object $cart Cart object
      * @param integer $selected ID of the method selected
      * @return boolean True on succes, false on failures, null when this plugin was not selected.
-     * On errors, JError::raiseWarning (or JError::raiseError) must be used to set a message.
      *
      * @author Valerie Isaksen
      * @author Max Milbers
