@@ -13,8 +13,10 @@
 
 </script>
 <script src="https://widget.packeta.com/v6/www/js/library.js"></script>
-<script src="<?php echo htmlentities($widgetJsUrl); ?>"></script>
-<script>toggleZasilkovnaBox();</script>
+<?php if (empty($loadWidgetJsDynamically)) { ?>
+    <script src="<?php echo htmlentities($widgetJsUrl); ?>"></script>
+    <script>toggleZasilkovnaBox();</script>
+<?php } ?>
 
 <?php if ($tailBlockJsPath) { ?>
     <script src="<?php echo htmlentities($tailBlockJsPath); ?>"></script>
