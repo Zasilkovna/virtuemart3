@@ -85,12 +85,9 @@ class Format
     /**
      * @param string $selected
      * @param string $type
-     * @param string $htmlId
-     * @param string $htmlName
-     * @param string $cssClass
      * @return mixed
      */
-    public static function getLabelFormatSelectHtml($selected, $type = '', $htmlId = 'print_type', $htmlName = 'print_type', $cssClass = 'packetery-label-format-select') {
+    public static function getLabelFormatSelectHtml($selected, $type = '') {
         $options = [];
         foreach (self::LABEL_FORMAT_OPTIONS as $option) {
             if ($type !== '' && $option['type'] !== $type) {
@@ -99,8 +96,8 @@ class Format
             $options[] = JHtml::_('select.option', $option['value'], JText::_($option['label']));
         }
 
-        $attributes = sprintf('size="10" class="%s"', $cssClass);
+        $attributes = 'size="10" class="packetery-label-format-select"';
 
-        return JHtml::_('select.genericlist', $options, $htmlName, $attributes, 'value', 'text', $selected, $htmlId);
+        return JHtml::_('select.genericlist', $options, 'print_type', $attributes, 'value', 'text', $selected, 'print_type');
     }
 }

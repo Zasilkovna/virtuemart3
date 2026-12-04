@@ -63,7 +63,6 @@ function recurse_delete($dir, $ignore = false) {
  */
 class plgVmShipmentZasilkovnaInstallerScript {
 
-    private $migratingPricingRules = false;
     const VM_MENU_ENTRY = 'Packeta';
     const VM_MENU_ENTRY_VIEW = 'zasilkovna';
     const PLUGIN_ALIAS = 'com-zasilkovna';
@@ -81,17 +80,13 @@ class plgVmShipmentZasilkovnaInstallerScript {
 
             VmConfig::loadConfig();
         }
-
-        if(!class_exists('GenericTableUpdater')) require(VMPATH_ADMIN .'/helpers/tableupdater.php');
     }
 
 	/**
 	 * Called before any type of action
 	 *
 	 * @param   string $route Which action is happening (install|uninstall|discover_install)
-	 * @param   JAdapterInstance|PluginAdapter $adapter The object responsible for running this script
-	 *
-	 * @return  boolean  True on success
+	 * @param   PluginAdapter $adapter The object responsible for running this script
 	 */
 	public function preflight($route, $adapter) {
 	    $this->fromVersion = $this->getExtensionVersion();
@@ -142,9 +137,6 @@ class plgVmShipmentZasilkovnaInstallerScript {
     function endsWith($haystack, $needle)
     {
         $length = strlen($needle);
-        if ($length == 0) {
-            return true;
-        }
 
         return (substr($haystack, -$length) === $needle);
     }
@@ -153,9 +145,9 @@ class plgVmShipmentZasilkovnaInstallerScript {
      * Called after any type of action
      *
      * @param   string $route Which action is happening (install|uninstall|discover_install)
-     * @param   JAdapterInstance|PluginAdapter $adapter The object responsible for running this script
+     * @param   PluginAdapter $adapter The object responsible for running this script
      *
-     * @return  boolean  True on success
+     * @return  bool|void
      */
     public function postflight($route, $adapter)
     {
@@ -169,7 +161,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
             recurse_copy($media_path . 'admin' . DS . 'com_virtuemart' . DS, $vm_admin_path . DS);
 
             $files = scandir($media_path . 'admin' . DS);
-            foreach ($files as $index => $filename){
+            foreach ($files as $filename){
                 if ($this->endsWith($filename, '.ini')){
                     $locale = explode('.',$filename)[0];
                     if (file_exists(JPATH_ADMINISTRATOR . DS . 'language' . DS . $locale))
@@ -182,7 +174,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
             $db = JFactory::getDBO();
 
             // Checking if the VM item menu already includes Packeta.
-            $q = sprintf("SELECT `name`,`icon_class` FROM #__virtuemart_adminmenuentries WHERE `view` = '%s';", self::VM_MENU_ENTRY_VIEW);
+            $q = sprintf("SELECT `icon_class` FROM #__virtuemart_adminmenuentries WHERE `view` = '%s';", self::VM_MENU_ENTRY_VIEW);
             $db->setQuery($q);
             $oldMenuEntry = $db->loadAssoc();
 
@@ -230,11 +222,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
      */
     private function addBackendJoomlaMenuEntry()
     {
-        if (version_compare(JVERSION, '4.0.0', '<')) {
-            return;
-        }
-
-        JTable::addIncludePath(VMPATH_ROOT . '/administrator/components/com_menus/tables');
+        // Selects the administrator client for the menu model in the CLI install.
         JModelLegacy::addIncludePath(VMPATH_ROOT . '/administrator/components/com_menus/models', 'MenusModel');
 
         $db = JFactory::getDbo();
@@ -284,10 +272,9 @@ class plgVmShipmentZasilkovnaInstallerScript {
         $data['client_id'] = 1;
 
         $menuModel = JModelLegacy::getInstance('Item', 'MenusModel', []);
-        $data['id'] = $this->getJoomlaMenuItem($data['menutype'], $data['alias'], $data['component_id'],
-            $data['client_id']);
+        $data['id'] = 0;
         $menuModel->setState('item.id', $data['id']);
-        $data['menuordering'] = $data['id'];
+        $data['menuordering'] = 0;
         $menuModel->save($data);
 
         $data['id'] = $this->getJoomlaMenuItem($data['menutype'], $data['alias'], $data['component_id'], 0);
@@ -370,21 +357,9 @@ class plgVmShipmentZasilkovnaInstallerScript {
 	}
 
 	/**
-	 * Called on installation
-	 *
-	 * @param   JAdapterInstance|PluginAdapter $adapter The object responsible for running this script
-	 *
-	 * @return  boolean  True on success
-	 */
-	public function install($adapter) {
-	}
-
-	/**
 	 * Called on update
 	 *
-	 * @param   JAdapterInstance|PluginAdapter $adapter The object responsible for running this script
-	 *
-	 * @return  boolean  True on success
+	 * @param   PluginAdapter $adapter The object responsible for running this script
 	 */
 	public function update($adapter) {
         // update of admin part of module
@@ -393,7 +368,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
         recurse_copy($media_path . 'admin' . DS . 'com_virtuemart' . DS, $vm_admin_path . DS);
 
         $files = scandir($media_path . 'admin' . DS);
-        foreach ($files as $index => $filename){
+        foreach ($files as $filename){
             if ($this->endsWith($filename, '.ini')){
                 $locale = explode('.',$filename)[0];
                 if (file_exists(JPATH_ADMINISTRATOR . DS . 'language' . DS . $locale))
@@ -411,11 +386,10 @@ class plgVmShipmentZasilkovnaInstallerScript {
         /** @var \VirtueMartModelZasilkovna $model */
         $model = VmModel::getModel('zasilkovna');
         $config = $model->loadConfig();
-        if ($this->migratingPricingRules || empty($config) || isset($config['pricing_rules_migration_completed_at'])) {
+        if (empty($config) || isset($config['pricing_rules_migration_completed_at'])) {
             return;
         }
 
-        $this->migratingPricingRules = true;
         echo 'Migrating pricing rules.<br>';
 
         /** @var \VirtueMartModelShipmentmethod $shipmentmethodModel */
@@ -574,14 +548,12 @@ class plgVmShipmentZasilkovnaInstallerScript {
         $config = $model->loadConfig();
         $config['pricing_rules_migration_completed_at'] = (new \DateTime())->format(\DateTime::ISO8601);
         $model->updateConfig($config);
-
-        $this->migratingPricingRules = false;
     }
 
     /**
      * Called on uninstallation
      *
-     * @param   JAdapterInstance|PluginAdapter $adapter The object responsible for running this script
+     * @param   PluginAdapter $adapter The object responsible for running this script
      */
     public function uninstall($adapter) {
         $db = JFactory::getDBO();
@@ -609,7 +581,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
         recurse_delete($vm_admin_path . DS . 'views' . DS . 'zasilkovna' . DS);
         recurse_delete($vm_admin_path . DS . 'controllers' . DS . 'zasilkovna.php');
         recurse_delete($vm_admin_path . DS . 'fields' . DS . 'vmzasilkovnacountries.php');
-        recurse_delete($vm_admin_path . DS . 'fields' . DS . 'vmzasilkovnahdcarriers.php');
+        recurse_delete($vm_admin_path . DS . 'fields' . DS . 'vmzasilkovnahdcarriers.php', true);
         recurse_delete(JPATH_ADMINISTRATOR . DS . 'language' . DS . 'en-GB' . DS . 'en-GB.plg_vmshipment_zasilkovna.ini', true);
         recurse_delete(JPATH_ADMINISTRATOR . DS . 'language' . DS . 'cs-CZ' . DS . 'cs-CZ.plg_vmshipment_zasilkovna.ini', true);
         recurse_delete(JPATH_ADMINISTRATOR . DS . 'language' . DS . 'sk-SK' . DS . 'sk-SK.plg_vmshipment_zasilkovna.ini', true);
@@ -644,10 +616,6 @@ class plgVmShipmentZasilkovnaInstallerScript {
         $q = sprintf("DELETE FROM #__virtuemart_adminmenuentries WHERE `view` = '%s';", self::VM_MENU_ENTRY_VIEW);
         $db->setQuery($q);
         $db->execute();
-
-        if (version_compare(JVERSION, '4.0.0', '<')) {
-            return;
-        }
 
         $alias = self::PLUGIN_ALIAS;
         $query = $db->getQuery(true)

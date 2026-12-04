@@ -12,8 +12,6 @@
 // Check to ensure this file is included in Joomla!
 defined('_JEXEC') or die('Restricted access');
 
-if(!class_exists('VmModel')) require(JPATH_VM_ADMINISTRATOR . DS . 'helpers' . DS . 'vmmodel.php');
-
 use VirtueMartModelZasilkovna\Label;
 
 /**
@@ -47,7 +45,6 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         $this->zas_model = VmModel::getModel('zasilkovna');
         $this->errors = [];
         $this->setMainTable('orders');
-        $this->addvalidOrderingFieldName(array('order_name', 'payment_method', 'virtuemart_order_id'));
         $this->repository = new \VirtueMartModelZasilkovna\Order\Repository();
     }
 
@@ -69,7 +66,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
      * @param bool $fromOrderDetail
      * @return array
      */
-    public function printPacketaLabels(array $packetIds, Label\Format $format, $offset = 0, $fromOrderDetail = false)
+    public function printPacketaLabels(array $packetIds, Label\Format $format, $offset, $fromOrderDetail = false)
     {
         $errors = [];
         if (empty($packetIds)) {
@@ -121,7 +118,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
      * @param int $offset
      * @return array
      */
-    public function printCarrierLabels(array $packetIds, Label\Format $format, $offset = 0)
+    public function printCarrierLabels(array $packetIds, Label\Format $format, $offset)
     {
         $errors = [];
         if (empty($packetIds)) {
@@ -186,7 +183,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         $exportedOrdersNumber = array();
         foreach($ordersForExport as $order) {
             try {
-                if(isset($order['zasilkovna_packet_id']) && ($order['zasilkovna_packet_id'] != 0)) {//some better check?
+                if($order['zasilkovna_packet_id'] != 0) {
                     throw new Exception(JTEXT::_('PLG_VMSHIPMENT_PACKETERY_ALREADY_SUBMITTED'));
                 }
                 $attributes = array(
@@ -200,7 +197,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
                     'value' => $order['value'],
                     'weight' => $order['weight'],
                     'currency' => $order['currency'],
-                    'eshop' => $sender_label = $this->zas_model->getConfig('zasilkovna_eshop_label'),
+                    'eshop' => $this->zas_model->getConfig('zasilkovna_eshop_label'),
                     'adultContent' => (int)$order['adult_content'] === 1,
                     'affiliateId' => self::AFFILIATE_ID,
                 );
@@ -267,6 +264,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     }
 
     public function cancelOrderSubmitToZasilkovna($order_id) {
+        // Guards a manual request without cancel_order_id; the UI link always sends it.
         if(!isset($order_id)) return false;
         $db = JFactory::getDBO();
         $q = "UPDATE " . $this->zas_model->getDbTableName() . " SET `exported` = 0, `zasilkovna_packet_id` = 0, `carrier_number` = NULL, `consign_password` = NULL WHERE `virtuemart_order_id` = " . (int)$order_id . ";";
@@ -374,8 +372,6 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         echo '"version 8"'.PHP_EOL.PHP_EOL;
 
         foreach($ordersForExport as $row) {
-            //foreach ($row as $key => $col)if(empty($col))$row[$key]="";
-
             $order = array(
                 $row['order_number'],
                 $row['recipient_firstname'],
@@ -427,19 +423,14 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     public function updateOrders($orders) {
         $db = JFactory::getDBO();
 
-        foreach($orders as $key => $order) {
+        foreach($orders as $order) {
             $q = "UPDATE " . $this->zas_model->getDbTableName() . " SET ";
             $set_q = array();
             if ((int)$order['submitted'] === 1) {
-                //$set_q[] = " zasilkovna_packet_id = " . $order['zasilkovna_packet_id'];
                 continue; // skip update of order if order is submitted
             }
             else {
-				//$fmt = new NumberFormatter( 'de_DE', NumberFormatter::DECIMAL );
-
                 $set_q[] = " packet_cod = " . (float) str_replace(',', '.', $order['packet_cod']) . " ";
-                //$set_q[] = " email = '" . $db->escape($order['email']) . "' ";
-                //$set_q[] = " phone = '" . $db->escape($order['phone']) . "' ";
 
                 if ($order['zasilkovna_packet_price'] === '') {
                     $order['zasilkovna_packet_price'] = $this->getOrderTotal($order['order_number']);
@@ -471,6 +462,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
                     $set_q[] = " adult_content = 0";
                 }
             }
+            // Only a manual POST sends these fields, e.g. orders[0][address]=Main 1.
             foreach(array('address', 'city', 'zip_code') as $field) {
                 if(isset($order[$field])) {
                     $set_q[] = " " . $field . " = '" . $db->escape($order[$field]) . "' ";
@@ -528,7 +520,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
                 plg.zasilkovna_packet_price order_total, oi.first_name, oi.last_name,
                 oi_bt.email, IFNULL(oi.phone_1, oi_bt.phone_1) AS phone_1, IFNULL(oi.phone_2, oi_bt.phone_2) AS phone_2,
                 plg.packet_cod, plg.branch_id, plg.zasilkovna_packet_id, plg.carrier_pickup_point, plg.is_carrier,
-                plg.address AS address, plg.adult_content AS adult_content, plg.city, plg.zip_code, plg.branch_currency,
+                plg.address AS address, plg.adult_content AS adult_content, plg.city, plg.zip_code,
                 plg.weight, plg.width, plg.length, plg.height
             FROM #__virtuemart_orders o
             INNER JOIN #__virtuemart_order_userinfos oi 
@@ -548,19 +540,14 @@ class VirtueMartModelZasilkovna_orders extends VmModel
 
         $this->createConvertInstance();
         $ordersForExport = array();
-        foreach($rows as $key => $row) {
+        foreach($rows as $row) {
             $orderForExport = array();
-
-            $streetMatches = array();
 
             $match = preg_match('/^(.*[^0-9]+) (([1-9][0-9]*)\/)?([1-9][0-9]*[a-cA-C]?)$/', $row['address'], $streetMatches);
 
             if (!$match) {
                 $houseNumber = null;
                 $street = $row['address'];
-            } elseif (!isset($streetMatches[4])) {
-                $houseNumber = null;
-                $street = $streetMatches[1];
             } else {
                 $houseNumber = (!empty($streetMatches[3])) ? $streetMatches[3] . "/" . $streetMatches[4] : $streetMatches[4];
                 $street = $streetMatches[1];
@@ -607,30 +594,6 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     }
 
     /**
-    public function convertToBranchCurrency($value, $fromCurrency, $toCurrency) {
-        $this->createConvertInstance();
-        $branch_currency = strtoupper($toCurrency);
-        $total = $this->_currencyConverter->convert($value, strtoupper($fromCurrency), $branch_currency);
-        if($branch_currency == 'CZK') {
-            $total = round($total);
-        }
-        else {
-            $total = round($total, 2);
-        }
-
-        return $total;
-    }
-	 */
-
-
-    /**
-    private function csv_escape($s) {
-        return str_replace('"', '\"', $s);
-    }
-	 */
-
-
-    /**
      * Validates phone number and returns NULL if not valid
      * @param string|null $value
      * @return string|null
@@ -652,176 +615,18 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         return ($value ?: NULL);
     }
 
-
-    /**
-     * This function gets the orderId, for anonymous users
-     *
-     * @author Max Milbers
-     */
-    public function getOrderIdByOrderPass($orderNumber, $orderPass) {
-
-        $db = JFactory::getDBO();
-        $q = 'SELECT `virtuemart_order_id` FROM `#__virtuemart_orders` WHERE `order_pass`="' . $db->getEscaped($orderPass) . '" AND `order_number`="' . $db->getEscaped($orderNumber) . '"';
-        $db->setQuery($q);
-        $orderId = $db->loadResult();
-
-        return $orderId;
-
-    }
-
-    /**
-     * This function gets the orderId, for payment response
-     * author Valerie Isaksen
-     */
-    public function getOrderIdByOrderNumber($orderNumber) {
-
-        $db = JFactory::getDBO();
-        $q = 'SELECT `virtuemart_order_id` FROM `#__virtuemart_orders` WHERE `order_number`="' . $db->getEscaped($orderNumber) . '"';
-        $db->setQuery($q);
-        $orderId = $db->loadResult();
-
-        return $orderId;
-
-    }
-
-    /**
-     * This function seems completly broken, JRequests are not allowed in the model, sql not escaped
-     * This function gets the secured order Number, to send with paiement
-     */
-    public function getOrderNumber($virtuemart_order_id) {
-
-        $db = JFactory::getDBO();
-        $q = 'SELECT `order_number` FROM `#__virtuemart_orders` WHERE virtuemart_order_id="' . (int)$virtuemart_order_id . '"  ';
-        $db->setQuery($q);
-        $OrderNumber = $db->loadResult();
-
-        return $OrderNumber;
-
-    }
-
-    /**
-     * Was also broken, actually used?
-     *
-     * get next/previous order id
-     */
-    public function getOrderId($direction, $order_id) {
-
-        if ($direction === 'ASC') {
-            $arrow = '>';
-        }
-        else {
-            $arrow = '<';
-        }
-
-        $db = JFactory::getDBO();
-        $q = 'SELECT `virtuemart_order_id` FROM `#__virtuemart_orders` WHERE `virtuemart_order_id`' . $arrow . (int)$order_id;
-        $q .= ' ORDER BY `virtuemart_order_id` ' . $direction;
-        $db->setQuery($q);
-
-        if($oderId = $db->loadResult()) {
-            return $oderId;
-        }
-
-        return 0;
-    }
-
-
-    /**
-     * Load a single order
-     */
-    public function getOrder($virtuemart_order_id) {
-
-        //sanitize id
-        $virtuemart_order_id = (int)$virtuemart_order_id;
-        $db = JFactory::getDBO();
-        $order = array();
-
-        // Get the order details
-        $q = "SELECT  u.*,o.*,
-				s.order_status_name
-			FROM #__virtuemart_orders o
-			LEFT JOIN #__virtuemart_orderstates s
-			ON s.order_status_code = o.order_status
-			LEFT JOIN #__virtuemart_order_userinfos u
-			ON u.virtuemart_order_id = o.virtuemart_order_id
-			WHERE o.virtuemart_order_id=" . $virtuemart_order_id;
-        $db->setQuery($q);
-        $order['details'] = $db->loadObjectList('address_type');
-
-        // Get the order history
-        $q = "SELECT *
-			FROM #__virtuemart_order_histories
-			WHERE virtuemart_order_id=" . $virtuemart_order_id . "
-			ORDER BY virtuemart_order_history_id ASC";
-        $db->setQuery($q);
-        $order['history'] = $db->loadObjectList();
-
-        // Get the order items
-        $q = 'SELECT virtuemart_order_item_id, product_quantity, order_item_name,
-			order_item_sku, i.virtuemart_product_id, product_item_price,
-			product_final_price, product_basePriceWithTax, product_subtotal_with_tax, product_subtotal_discount, product_tax, product_attribute, order_status,
-			intnotes, virtuemart_category_id
-			FROM (#__virtuemart_order_items i
-			LEFT JOIN #__virtuemart_products p
-			ON p.virtuemart_product_id = i.virtuemart_product_id)
-				LEFT JOIN #__virtuemart_product_categories c
-				ON p.virtuemart_product_id = c.virtuemart_product_id
-			WHERE `virtuemart_order_id`="' . $virtuemart_order_id . '" group by `virtuemart_order_item_id`';
-
-        $db->setQuery($q);
-        $order['items'] = $db->loadObjectList();
-
-        // Get the order items
-        $q = "SELECT  *
-			FROM #__virtuemart_order_calc_rules AS z
-			WHERE  virtuemart_order_id=" . $virtuemart_order_id;
-        $db->setQuery($q);
-        $order['calc_rules'] = $db->loadObjectList();
-
-        return $order;
-    }
-
-    public function getZasilkovnaOrdersList() {
-        return $this->getOrdersListByShipment(0);
-    }
-
-
-    /*
-        Copy _ALL_ orders to zasilkovna table
-        (to be able to edit and submit all orders to zasilkovna)
-    */
-    /**
-	private function copyOrdersToZasilkovnaTable()
-    {
-        $q = "INSERT INTO {$this->zas_model->getDbTableName()} (virtuemart_order_id,virtuemart_shipmentmethod_id,order_number,email,phone,branch_id,zasilkovna_packet_price,first_name,last_name,address,city,zip_code,virtuemart_country_id)
-
-        SELECT o.virtuemart_order_id,o.virtuemart_shipmentmethod_id,o.order_number, oi_bt.email, IFNULL(oi.phone_1, oi_bt.phone_1) as phone_1,-1,o.order_total,oi.first_name,oi.last_name,oi.address_1,oi.city,oi.zip,oi.virtuemart_country_id FROM #__virtuemart_orders as o
-            INNER JOIN #__virtuemart_order_userinfos as oi ON o.virtuemart_order_id = oi.virtuemart_order_id AND oi.address_type = IF(o.STsameAsBT = 1, 'BT', 'ST')
-            INNER JOIN #__virtuemart_order_userinfos as oi_bt ON o.virtuemart_order_id = oi_bt.virtuemart_order_id AND oi_bt.address_type = 'BT'
-            WHERE o.virtuemart_order_id NOT IN (SELECT virtuemart_order_id FROM {$this->zas_model->getDbTableName()})";
-        $db = JFactory::getDBO();
-        $db->setQuery($q);
-        $db->execute();
-    }
- 	*/
-
-    public function getOrdersListByShipment($shipment_id = 0) {
-        //$this->copyOrdersToZasilkovnaTable();
-        //check if table already exists
-        // -- it gets created when shiping module is run for the first time
+    public function getOrdersListByShipment($shipment_id) {
         $db = JFactory::getDBO();
         $db->setQuery("SELECT order_number FROM " . $this->zas_model->getDbTableName());
         $res = $db->loadResult();
         if(!$res) return array();
 
-        //$this->_noLimit = $noLimit;
         $select = " o.*, CONCAT_WS(' ',u.first_name,u.middle_name,u.last_name) AS order_name "
             . ',pm.payment_name AS payment_method';
         $from = $this->getZasilkovnaOrdersListQuery();
-        $select .= ', plg.printed_label,plg.address,plg.city,plg.zip_code,plg.virtuemart_country_id, plg.branch_id, 
-        plg.exported AS exported,plg.is_cod AS is_cod, plg.packet_cod AS packet_cod, plg.branch_currency, plg.branch_name_street AS name_street, 
-        brnch.country as country, plg.adult_content, plg.email, u_bt.email AS billing_email, 
-        IF(IFNULL(u.phone_1, u_bt.phone_1) <> "", IFNULL(u.phone_1, u_bt.phone_1), IFNULL(u.phone_2, u_bt.phone_2)) as phone,              
+        $select .= ', plg.printed_label, plg.branch_id,
+        plg.exported AS exported, plg.packet_cod AS packet_cod, plg.branch_currency, plg.branch_name_street AS name_street,
+        plg.email, u_bt.email AS billing_email,
         plg.zasilkovna_packet_id,plg.zasilkovna_packet_price,plg.weight, plg.consign_password ';
         if($shipment_id == self::ALL_ORDERS) {
             //no where statement => select all
@@ -843,14 +648,6 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         }
 
         $app = JFactory::getApplication();
-        if ($search = (string)$app->get('search')) {
-
-            $search = '"%' . $this->_db->getEscaped($search, true) . '%"';
-
-            $where[] = ' ( u.first_name LIKE ' . $search . ' OR u.middle_name LIKE ' . $search . ' OR u.last_name LIKE ' . $search . ' OR `order_number` LIKE ' . $search . ')';
-        }
-
-
         if ($order_status_code = (string)$app->input->get('order_status_code')) {
             $where[] = ' o.order_status = "' . $db->escape($order_status_code) . '" ';
         }
@@ -862,12 +659,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
             $whereString = '';
         }
 
-        if ($app->get('view') == 'orders') {
-            $ordering = $this->_getOrdering();
-        }
-        else {
-            $ordering = ' order by o.modified_on DESC';
-        }
+        $ordering = ' order by o.modified_on DESC';
 
         $this->_data = $this->exeSortSearchListQuery(0, $select, $from, $whereString, '', $ordering);
 
@@ -889,29 +681,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
                         ON u_bt.virtuemart_order_id = o.virtuemart_order_id AND u_bt.address_type = "BT"
 			LEFT JOIN #__virtuemart_paymentmethods_' . $db->escape(VMLANG) . ' as pm
 			ON o.virtuemart_paymentmethod_id = pm.virtuemart_paymentmethod_id
-			RIGHT JOIN ' . $this->zas_model->getDbTableName() . ' as plg ON plg.order_number=o.order_number
-			LEFT JOIN #__virtuemart_zasilkovna_carriers as brnch ON brnch.id=plg.branch_id';
-    }
-
-    /**
-     * Retrieve the details for an order line item.
-     *
-     * @author RickG
-     * @param string $orderId Order id number
-     * @param string $orderLineId Order line item number
-     * @return object Object containing the order item details.
-     */
-    function getOrderLineDetails($orderId, $orderLineId) {
-        $table = $this->getTable('order_items');
-        if($table->load((int)$orderLineId)) {
-            return $table;
-        }
-        else {
-            $table->reset();
-            $table->virtuemart_order_id = $orderId;
-
-            return $table;
-        }
+			RIGHT JOIN ' . $this->zas_model->getDbTableName() . ' as plg ON plg.order_number=o.order_number';
     }
 
     /**

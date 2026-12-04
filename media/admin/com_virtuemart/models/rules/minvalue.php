@@ -26,7 +26,7 @@ class JFormRuleMinvalue extends JFormRule
             return true;
         }
         
-        // Check if the value matches the regular expression
+        // Check if the value is a valid float
         if (filter_var($value, FILTER_VALIDATE_FLOAT) === false) {
             $errorMessage = sprintf(
                 JText::_('PLG_VMSHIPMENT_PACKETERY_CONFIG_FIELD_INVALID_FORMAT'),

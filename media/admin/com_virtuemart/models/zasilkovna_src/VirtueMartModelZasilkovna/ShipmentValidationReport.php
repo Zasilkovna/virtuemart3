@@ -8,7 +8,6 @@ class ShipmentValidationReport
     const ERROR_CODE_WEIGHT_PRICE_MISSING = 'WEIGHT_PRICE_MISSING';
     const ERROR_CODE_WEIGHT_MISSING = 'WEIGHT_MISSING';
     const ERROR_CODE_WEIGHT_EXCEEDED = 'WEIGHT_EXCEEDED';
-    const ERROR_CODE_GLOBAL_DEFAULT_PRICE_MISSING = 'GLOBAL_DEFAULT_PRICE_MISSING';
     const ERROR_CODE_GLOBAL_MAX_WEIGHT_MISSING = 'GLOBAL_MAX_WEIGHT_MISSING';
     const ERROR_CODE_DUPLICATE_COUNTRIES = 'DUPLICATE_COUNTRIES';
     const ERROR_CODE_ALLOWED_COUNTRIES_ONLY = 'ALLOWED_COUNTRIES_ONLY';
@@ -44,23 +43,9 @@ class ShipmentValidationReport
     public function addError($code, array $params = [])
     {
         $this->errors[] = (object)[
-            'code' => $code,
             'translationCode' => $this->getTranslationCode($code),
             'params' => $params,
         ];
-    }
-
-    /**
-     * @return string[]
-     */
-    public function getErrorCodes()
-    {
-        return array_map(
-            function ($error) {
-                return $error->code;
-            },
-            $this->errors
-        );
     }
 
     /**

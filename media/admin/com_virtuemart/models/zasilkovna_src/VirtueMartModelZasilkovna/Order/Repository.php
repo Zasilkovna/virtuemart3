@@ -71,10 +71,6 @@ class Repository
             $escapedPacketIds[] = (int)$packetId;
         }
 
-        if (empty($escapedPacketIds)) {
-            return [];
-        }
-
         $query = $this->db->getQuery(true);
         $query->select('DISTINCT `zasilkovna_packet_id`')
             ->from(self::PACKETERY_ORDER_TABLE_NAME)
@@ -96,7 +92,7 @@ class Repository
 
     /**
      * Method replaces originally used vmPSPlugin::storePSPluginInternalData, which
-     * in VM3 stored 0 instead of nulls for dimensions
+     * stored 0 instead of nulls for dimensions
      *
      * @param array<string, mixed> $values
      * @return void
@@ -153,10 +149,6 @@ class Repository
             }
 
             $escapedPacketIds[] = (int)$packetId;
-        }
-
-        if (empty($escapedPacketIds)) {
-            return [];
         }
 
         $query = $this->db->getQuery(true);

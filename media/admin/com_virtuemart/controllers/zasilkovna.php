@@ -21,10 +21,7 @@ use VirtueMartModelZasilkovna\FlashMessage;
 // Check to ensure this file is included in Joomla!
 defined('_JEXEC') or die('Restricted access');
 
-if(!class_exists('VmController')) require(VMPATH_ADMIN . DS . 'helpers' . DS . 'vmcontroller.php');
-
-/** @var VirtueMartModelZasilkovna */
-VmModel::getModel('zasilkovna')->loadLanguage();
+if(!class_exists('plgVmShipmentZasilkovna')) require_once VMPATH_ROOT . '/plugins/vmshipment/zasilkovna/zasilkovna.php';
 
 use VirtueMartModelZasilkovna\Label;
 
@@ -161,7 +158,7 @@ class VirtuemartControllerZasilkovna extends VmController
                 new Label\Format($format),
                 (int)$postData['label_first_page_skip']
             );
-            if ($fromOrderDetail === true && $result !== []) {
+            if ($fromOrderDetail === true) {
                 $result = $this->zasOrdersModel->printPacketaLabels(
                     $packetIds,
                     new Label\Format($format),
@@ -194,11 +191,7 @@ class VirtuemartControllerZasilkovna extends VmController
         $this->zasOrdersModel->cancelOrderSubmitToZasilkovna($_GET['cancel_order_id']);
 
         // Create message content.
-        $message = null;
-
-        if ($this->setRedirect($this->redirectPath)) {
-            $message = new FlashMessage(JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_SUBMIT_CANCELED'), FlashMessage::TYPE_MESSAGE);
-        }
+        $message = new FlashMessage(JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_SUBMIT_CANCELED'), FlashMessage::TYPE_MESSAGE);
 
         $this->setRedirectWithMessage($this->redirectPath, $message);
     }
@@ -231,7 +224,6 @@ class VirtuemartControllerZasilkovna extends VmController
             foreach ($failedOrders as $failedOrder) {
                 $app->enqueueMessage($failedOrder['order_number'] . ": " . $failedOrder['message'], 'warning');
             }
-            $this->messageType = FlashMessage::TYPE_ERROR;
         }
 
         $this->setRedirectWithMessage($this->redirectPath, $message);
@@ -251,11 +243,11 @@ class VirtuemartControllerZasilkovna extends VmController
     /**
      * @param $redirectPath
      * @param FlashMessage|null $message
-     * @return JControllerLegacy
+     * @return void
      */
     public function setRedirectWithMessage($redirectPath, FlashMessage $message = null)
     {
-        return $this->setRedirect(
+        $this->setRedirect(
             $redirectPath,
             $message ? $message->getMessage() : null,
             $message ? $message->getType() : null);
@@ -309,6 +301,7 @@ class VirtuemartControllerZasilkovna extends VmController
         $model = VmModel::getModel('zasilkovna');
         $config = $model->loadConfig();
 
+        // Guards a config value false set outside the admin; the admin only writes true.
         if (!isset($config[self::ZASILKOVNA_LIMITATIONS_REMOVED_NOTICE_DISMISSED]) || $config[self::ZASILKOVNA_LIMITATIONS_REMOVED_NOTICE_DISMISSED] === false) {
             $config[self::ZASILKOVNA_LIMITATIONS_REMOVED_NOTICE_DISMISSED] = true;
             $model->updateConfig($config);

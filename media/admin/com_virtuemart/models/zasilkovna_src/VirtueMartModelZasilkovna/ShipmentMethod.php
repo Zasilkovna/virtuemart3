@@ -164,6 +164,8 @@ class ShipmentMethod
         $countryRule = $this->getPricingRuleForCountry($countryId);
         $weightRules = null;
 
+        // The validator calls this method also for a manual POST with an empty rule
+        // (pricingRules0=""). Then $countryRule is "" and the check prevents a PHP warning.
         if ($countryRule) {
             $weightRules = $countryRule->weightRules;
         }
@@ -172,7 +174,7 @@ class ShipmentMethod
     }
 
     /**
-     * @param iterable $weightRules
+     * @param iterable|null $weightRules
      * @param float $weight
      * @return \stdClass|null
      */
@@ -181,7 +183,7 @@ class ShipmentMethod
         $finalWeightRule = null;
         $weightRules = ($weightRules ?: []);
 
-        foreach ($weightRules as $key => $weightRule) {
+        foreach ($weightRules as $weightRule) {
             if (is_numeric($weightRule->maxWeightKg) && is_numeric($weightRule->price) && $weight <= $weightRule->maxWeightKg) {
                 if ($minWeight === null || $minWeight > $weightRule->maxWeightKg) {
                     $minWeight = $weightRule->maxWeightKg;
@@ -351,8 +353,8 @@ class ShipmentMethod
      */
     public function getSetCountries()
     {
-        $allowedCountries = array_map('intval', $this->getAllowedCountries());
-        $blockingCountries = array_map('intval',$this->getBlockingCountries());
+        $allowedCountries = $this->getAllowedCountries();
+        $blockingCountries = $this->getBlockingCountries();
         // Setting the second parameter to true removes the default limit of items fetched from the DB, which may vary across VirtueMart versions.
         $publishedCountries = \VmModel::getModel('country')->getCountries(true, true);
 

@@ -7,8 +7,6 @@
 
 defined('_JEXEC') or die('Restricted access');
 
-if(!class_exists('VmModel')) require(VMPATH_ADMIN . DS . 'helpers' . DS . 'vmmodel.php');
-
 if(!class_exists('plgVmShipmentZasilkovna')) require_once VMPATH_ROOT . '/plugins/vmshipment/zasilkovna/zasilkovna.php';
 
 /**
@@ -24,19 +22,14 @@ class VirtueMartModelZasilkovna extends VmModel
 
     CONST PACKETA_WSDL = 'http://www.zasilkovna.cz/api/soap-php-bugfix.wsdl';
 
-    public $warnings = array();
     public $api_key;
 
     protected $config;
-
-    public $_zas_url = "http://www.zasilkovna.cz/";
 
     public $_media_url = "";
     public $_media_path = "";
 
     private $_db_table_name = VirtueMartModelZasilkovna\Order\Repository::PACKETERY_ORDER_TABLE_NAME;
-    public $checked_configuration = false;
-    public $config_ok = false;
 
     public $errors = array();
 
@@ -77,11 +70,10 @@ class VirtueMartModelZasilkovna extends VmModel
      *
      * @param string $path Path to config
      * @param mixed|null $default Default value
-     * @return mixed|null for shipments that aren't active, text (HTML) otherwise
+     * @return mixed|null Config value, or $default if the path does not exist
      */
     public function getConfig($path, $default = NULL){
         $path = explode('/', $path);
-        if( count($path) < 1 ) return NULL;
         $conf = $this->config;
         foreach ($path as $s){
             if( isset( $conf[$s] ) )$conf = $conf[$s];
@@ -125,9 +117,6 @@ class VirtueMartModelZasilkovna extends VmModel
         $db = JFactory::getDBO();
         $db->setQuery($q);
         $obj = $db->loadObject();
-        if (empty($obj)) {
-            return null;
-        }
 
         return $obj->extension_id;
     }
@@ -199,23 +188,18 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function checkConfiguration()
     {
-        if($this->checked_configuration) return $this->config_ok;
-        $this->checked_configuration = true;
         $key = $this->api_key;
 
         if(!$key) {
             $this->errors[] = JText::_('PLG_VMSHIPMENT_PACKETERY_API_KEY_NOT_SET');
-            $this->config_ok = false;
 
             return false;
         }
         if(!$this->httpAccessMethod()) {
             $this->errors[] = 'cannot load curl or url_fopen';
-            $this->config_ok = false;
 
             return false;
         }
-        $this->config_ok = true;
 
         return true;
     }
@@ -263,7 +247,7 @@ class VirtueMartModelZasilkovna extends VmModel
     public function updateCarriers()
     {
         $language = JFactory::getLanguage();
-        $language2code = $language ? substr($language->getTag(), 0, 2) : 'en';
+        $language2code = substr($language->getTag(), 0, 2);
         try {
             $carriers = $this->carrierDownloader->run($language2code);
         } catch (\VirtueMartModelZasilkovna\Carrier\DownloadException $e) {
@@ -327,21 +311,9 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function raiseErrors(\Joomla\CMS\Application\AdministratorApplication $app)
     {
-        if(is_array($this->errors)) {
-            foreach($this->errors as $error) {
-                $app->enqueueMessage($error, 'warning');
-            }
+        foreach($this->errors as $error) {
+            $app->enqueueMessage($error, 'warning');
         }
-    }
-
-    /**
-     *
-     */
-    public function loadLanguage()
-    {
-        $language = JFactory::getLanguage();
-        $language->load('plg_vmshipment_zasilkovna', JPATH_ADMINISTRATOR, NULL, true);
-        $language->load('plg_vmshipment_zasilkovna', JPATH_SITE, NULL, true);
     }
 
     /**
@@ -381,10 +353,6 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function filterCarriersByShipmentMethod($carriers, $shipmentMethodId)
     {
-        if (!$shipmentMethodId) {
-            return [];
-        }
-
         $method = $this->getPacketeryShipmentMethod($shipmentMethodId);
         $countries = $method->getAllowedCountries();
         $blockingCountries = $method->getBlockingCountries();

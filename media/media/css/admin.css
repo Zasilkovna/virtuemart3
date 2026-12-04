@@ -1,7 +1,3 @@
-#toolbar-apply {
-    display: none;
-}
-
 .zasilkovna td {
     vertical-align: inherit;
 }
@@ -41,11 +37,6 @@
     white-space: nowrap;
 }
 
-.zasilkovna.table thead th {
-    font-size: 0.75rem;
-    vertical-align: top;
-}
-
 .zasilkovna img {
     max-width: none;
 }
@@ -56,10 +47,6 @@
 
 fieldset {
     margin: 35px 0 35px 10px;
-}
-
-.repeater {
-    width: 40%;
 }
 
 .invalid {
@@ -95,10 +82,6 @@ fieldset {
     margin-top: 10px;
 }
 
-#packeteryUpdateOrderDetail {
-    min-width: 500px;
-}
-
 #packeteryUpdateOrderDetailForm table input {
     max-width: 140px;
 }
@@ -106,11 +89,8 @@ fieldset {
 .uk-card-body #showPacketeryUpdateOrderDetail .vmicon-16-editadd {
     float: left;
     margin-right: 5px;
-    top: 5px;
-}
-
-.uk-card-body #showPacketeryUpdateOrderDetail .vmicon-16-editadd.jm4 {
     position: relative;
+    top: 5px;
 }
 
 .mb-4 {

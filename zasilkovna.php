@@ -1,12 +1,11 @@
 <?php
 
 use Joomla\CMS\Toolbar\Button\LinkButton;
-use Joomla\CMS\Toolbar\Button\SeparatorButton;
 use VirtueMartModelZasilkovna\ShipmentMethod;
 use VirtueMartModelZasilkovna\Carrier\VendorGroups;
 
 defined('_JEXEC') or die('Restricted access');
-defined('PACKETERY_MEDIA_DIR') || define('PACKETERY_MEDIA_DIR', __DIR__ . '/../../../media/com_zasilkovna/media');
+define('PACKETERY_MEDIA_DIR', __DIR__ . '/../../../media/com_zasilkovna/media');
 
 spl_autoload_register(
     function ($className) {
@@ -19,35 +18,13 @@ spl_autoload_register(
     }
 );
 
-if(!class_exists('vmPSPlugin'))
-    require(JPATH_VM_PLUGINS . DS . 'vmpsplugin.php');
-if(!class_exists('calculationHelper')) {
-    require(JPATH_VM_ADMINISTRATOR . DS . 'helpers' . DS . 'calculationh.php');
-}
-if(!class_exists('CurrencyDisplay')) {
-    require(JPATH_VM_ADMINISTRATOR . DS . 'helpers' . DS . 'currencydisplay.php');
-}
-if(!class_exists('VirtueMartModelVendor')) {
-    require(JPATH_VM_ADMINISTRATOR . DS . 'models' . DS . 'vendor.php');
-}
-
-require_once VMPATH_ADMIN . '/fields/vmzasilkovnacountries.php';
-require_once VMPATH_ADMIN . '/fields/vmzasilkovnahdcarriers.php';
-
 class plgVmShipmentZasilkovna extends vmPSPlugin
 {
     const DEFAULT_WEIGHT_UNIT = 'KG';
-    const TEMPLATES_DIR = JPATH_ADMINISTRATOR . DS . 'components' . DS . 'com_virtuemart' . DS . 'views' . DS . 'zasilkovna' . DS . 'tmpl';
     const TRACKING_URL = 'https://tracking.app.packeta.com/%s';
-    const ZASILKOVNA_OLD_RECREATE_KEY_VALUE = 'zasilkovna_old_recreate_key_value';
-
-    public static $_this = false;
 
     /** @var VirtueMartModelZasilkovna */
     protected $model;
-
-    /** @var \Joomla\CMS\Session\Session */
-    protected $session;
 
     /** @var \VirtueMartModelZasilkovna\CheckoutModuleDetector */
     protected $checkoutModuleDetector;
@@ -79,22 +56,14 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     public function __construct(&$subject, $config) {
         parent::__construct($subject, $config);
 
-        $this->_loggable = true;
         $this->tableFields = array_keys($this->getTableSQLFields());
         $varsToPush = $this->getVarsToPush();
         self::addVarsToPushCore($varsToPush,0);
         $this->setConfigParameterable($this->_configTableFieldName, $varsToPush);
-        $this->setConvertable(
-            [
-                'min_amount',
-                'max_amount',
-                'shipment_cost' // see convertToVendorCurrency method
-            ]
-        );
         $this->model = VmModel::getModel('zasilkovna');
-        $this->session = JFactory::getSession();
+        $session = JFactory::getSession();
         $this->checkoutModuleDetector = new \VirtueMartModelZasilkovna\CheckoutModuleDetector();
-        $this->shipmentMethodStorage = new \VirtueMartModelZasilkovna\ShipmentMethodStorage($this->session);
+        $this->shipmentMethodStorage = new \VirtueMartModelZasilkovna\ShipmentMethodStorage($session);
         $this->shipmentMethodValidator = new \VirtueMartModelZasilkovna\ShipmentMethodValidator();
         $this->orderDetail = new \VirtueMartModelZasilkovna\Order\Detail();
         $this->orderRepository = new \VirtueMartModelZasilkovna\Order\Repository();
@@ -111,7 +80,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         /** @var \Joomla\CMS\Application\CMSApplication $app */
         $app = JFactory::getApplication();
 
-        // JInput object
         $input = $app->input;
         $task = $input->get('task', 'none', 'string');
 
@@ -130,7 +98,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         if ($branchId) {
             $methodId = $app->input->getInt('shipment_id', 0);
             $this->shipmentMethodStorage->set($methodId, 'branch_id', $branchId);
-            $this->shipmentMethodStorage->set($methodId, 'branch_currency', $app->input->getString('branch_currency', ''));
             $this->shipmentMethodStorage->set($methodId, 'branch_name_street', $app->input->getString('branch_name_street', ''));
             $this->shipmentMethodStorage->set($methodId, 'branch_country', $app->input->getString('branch_country', ''));
             $this->shipmentMethodStorage->set($methodId, 'branch_carrier_id', $app->input->getString('branch_carrier_id', ''));
@@ -191,15 +158,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     }
 
     /**
-     * Create the table for this plugin if it does not yet exist.
-     *
-     * @author Valérie Isaksen
-     */
-    public function getVmPluginCreateTableSQL() {
-        return $this->createTableSQL('zasilkovna');
-    }
-
-    /**
      * Get plugin table fields definition.
      *
      * @return array
@@ -239,7 +197,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      */
     public function clearPickedDeliveryPoint($methodId) {
         $this->shipmentMethodStorage->clear($methodId, 'branch_id');
-        $this->shipmentMethodStorage->clear($methodId, 'branch_currency');
         $this->shipmentMethodStorage->clear($methodId, 'branch_name_street');
         $this->shipmentMethodStorage->clear($methodId, 'branch_country');
         $this->shipmentMethodStorage->clear($methodId, 'branch_carrier_id');
@@ -250,13 +207,11 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      * This event is fired after the order has been stored; it gets the shipment method-
      * specific data.
      *
-     * @return mixed Null when this method was not selected, otherwise true
+     * @return bool
      * @author Valerie Isaksen
      */
     function plgVmConfirmedOrder(VirtueMartCart $cart, $order) {
-        if (!($method = $this->getVmPluginMethod($order['details']['BT']->virtuemart_shipmentmethod_id))) {
-            return null; // Another method was selected, do nothing
-        }
+        $method = $this->getVmPluginMethod($order['details']['BT']->virtuemart_shipmentmethod_id);
 
         if (!$this->selectedThisElement($method->shipment_element)) {
             return false;
@@ -269,7 +224,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         $zasMethod = ShipmentMethod::fromRandom($method);
         $currency = $this->model->getCurrencyCode($order['details']['BT']->order_currency);
 
-        // GET PARAMETERS FROM SESSION AND CLEAR
         $branch_id = $this->shipmentMethodStorage->get($cart->virtuemart_shipmentmethod_id, 'branch_id', 0);
         $branch_name_street = $this->shipmentMethodStorage->get($cart->virtuemart_shipmentmethod_id, 'branch_name_street', '');
         $branch_carrier_id = $this->shipmentMethodStorage->get($cart->virtuemart_shipmentmethod_id, 'branch_carrier_id');
@@ -281,7 +235,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
         $billing=$order['details']['BT'];
         $shipping=$order['details']['ST'];
-        //    $shippingDetails = $order['details']['ST'];
 
         // IF BILLING AND SHIPPING DETAILS ARE DIFFERENT USE SHIPPING DETAILS
         if((int)$billing->STsameAsBT === 0){
@@ -408,33 +361,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     }
 
     /**
-     * return total cart weight
-     *
-     * @param $cart
-     * @return float|int
-     */
-    public function getCartWeight($cart){
-        $conversionArray = array(
-            'KG'   => 1,
-            'G'    => 1000,
-            'MG'   => 1000000,
-            'LB'   => 2.20462262,
-            'OZ'   => 35.2739619
-        );
-
-        $totalWeight = 0;
-
-        foreach ($cart->products as $product){
-            if( isset($conversionArray[$product->product_weight_uom]) ){
-                $totalWeight += (($product->product_weight/$conversionArray[$product->product_weight_uom])*$product->quantity);
-            }else{
-                $totalWeight += ($product->product_weight*$product->quantity);
-            }
-        }
-        return $totalWeight;
-    }
-
-    /**
      * @return string versionString
      */
     function getVersionString(){
@@ -460,22 +386,18 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
         if ($hasCountryConfig) {
             $weightRules = $method->getCountryWeightRules($countryId);
-            if ($weightRules) {
-                $weightRule = $method->resolveWeightRule($weightRules, $weight);
-                if ($weightRule) {
-                    return (float) $weightRule->price;
-                }
+            $weightRule = $method->resolveWeightRule($weightRules, $weight);
+            if ($weightRule) {
+                return (float) $weightRule->price;
             }
 
             return $method->getCountryDefaultPrice($countryId);
         }
 
         $weightRules = $method->getGlobalWeightRules();
-        if ($weightRules) {
-            $weightRule = $method->resolveWeightRule($weightRules, $weight);
-            if ($weightRule) {
-                return (float) $weightRule->price;
-            }
+        $weightRule = $method->resolveWeightRule($weightRules, $weight);
+        if ($weightRule) {
+            return (float) $weightRule->price;
         }
 
         return null;
@@ -488,21 +410,16 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      */
     protected function getOrderBillingAddressCountryId(VirtueMartCart $cart)
     {
-        // If user set Shipping address same as Billing we take the billing address
-        // (shipping address may contain other data but that is discarded)
         /** @var array $address */
         $address = $this->getAddressFromCart($cart);
 
-        // No country id is found in billing address.
-        if (!is_array($address) || !isset($address['virtuemart_country_id']))
+        if (!isset($address['virtuemart_country_id']))
         {
             return NULL;
         }
 
-        // Get country code.
         $cid  = $address['virtuemart_country_id'];
 
-        // Return country code.
         return ($cid ? $cid : NULL);
     }
 
@@ -523,7 +440,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             return FALSE;
         }
 
-        // Load order price.
         if (empty($cart_prices['salesPrice']) || !is_numeric($cart_prices['salesPrice'])) {
             return FALSE;
         }
@@ -535,21 +451,21 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
         // if country limit then override global free shipment
         if ($countryLimit !== null) {
-            if (is_numeric($countryLimit) && $orderPrice >= (float)$countryLimit) {
+            if ($orderPrice >= (float)$countryLimit) {
                 return true;
             }
 
             return false;
         }
 
-        // 3) Check if default free shipping criteria is met.
+        // 2) Check if default free shipping criteria is met.
         $defaultLimit = $method->getGlobalFreeShipping();
 
         if (is_numeric($defaultLimit) && $orderPrice >= (float)$defaultLimit) {
             return TRUE;
         }
 
-        // 4) Free shipping is not available.
+        // 3) Free shipping is not available.
         return FALSE;
     }
 
@@ -565,7 +481,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         $this->convertToVendorCurrency($method);
         $method = ShipmentMethod::fromRandom($method);
         $defaultPrice = $method->getGlobalDefaultPrice();
-        // Load default price from global config.
 
         if (!$defaultPrice || !is_numeric($defaultPrice))
         {
@@ -579,7 +494,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             $defaultPrice = (float) $defaultPrice;
         }
 
-        // Load order billing address country code.
         $code = $this->getOrderBillingAddressCountryId($cart);
 
         // If no code (address) is set return global default price or 0.
@@ -588,7 +502,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             return $defaultPrice;
         }
 
-        // Calculate total weight of the order package.
         $totalWeight = round($this->getOrderWeight($cart, self::DEFAULT_WEIGHT_UNIT),2);
 
         // 1) Check if is free shipping criteria meet.
@@ -605,7 +518,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             return $resolvedPrice;
         }
 
-        // 4) Return default delivery price.
+        // 3) Return default delivery price.
         return $defaultPrice;
     }
 
@@ -639,27 +552,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     }
 
     /**
-     * Create the table for this plugin if it does not yet exist.
-     * This functions checks if the called plugin is active one.
-     * When yes it is calling the standard method to create the tables
-     *
-     * @author Valérie Isaksen
-     *
-     */
-    function plgVmOnStoreInstallShipmentPluginTable($jplugin_id) {
-        $return = $this->onStoreInstallPluginTable($jplugin_id);
-
-        $oldRecreateIndexes = VmConfig::get(self::ZASILKOVNA_OLD_RECREATE_KEY_VALUE, -1);
-        if ($oldRecreateIndexes !== -1) {
-            VmConfig::set('reCreaKey', $oldRecreateIndexes);
-        }
-
-        VmConfig::set(self::ZASILKOVNA_OLD_RECREATE_KEY_VALUE, -1);
-
-        return $return;
-    }
-
-    /**
      * This event is fired after the shipment method has been selected. It can be used to store
      * additional payment info in the cart.
      *
@@ -667,7 +559,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      * @author Valérie isaksen
      *
      * @param VirtueMartCart $cart : the actual cart
-     * @return null if the payment was not selected, true if the data is valid, error message if the data is not vlaid
+     * @return true|null null if the shipment was not selected, true otherwise
      *
      */
     public function plgVmOnSelectCheckShipment(VirtueMartCart &$cart) {
@@ -675,15 +567,8 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         if(!$this->selectedThisByMethodId($cart->virtuemart_shipmentmethod_id)) {
             return NULL; // Another method was selected, do nothing
         }
-        if(!($method = $this->getVmPluginMethod($cart->virtuemart_shipmentmethod_id))) {
-            return NULL; // Another method was selected, do nothing
-        }
 
-        if($this->OnSelectCheck($cart)) {
-            return true;
-        }
-
-        return false;
+        return true;
     }
 
     /**
@@ -691,9 +576,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      * @return bool|null
      */
     public function plgVmOnCheckoutCheckDataShipment(VirtueMartCart $cart) {
-        if(!($method = $this->getVmPluginMethod($cart->virtuemart_shipmentmethod_id))) {
-            return null;
-        }
+        $method = $this->getVmPluginMethod($cart->virtuemart_shipmentmethod_id);
 
         if ($method->shipment_element === VirtueMartModelZasilkovna::PLG_NAME) {
             $zasMethod = ShipmentMethod::fromRandom($method);
@@ -720,13 +603,11 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      * @param object $cart Cart object
      * @param integer $selected ID of the method selected
      * @return boolean True on succes, false on failures, null when this plugin was not selected.
-     * On errors, JError::raiseWarning (or JError::raiseError) must be used to set a message.
      *
      * @author Valerie Isaksen
      * @author Max Milbers
      */
     public function plgVmDisplayListFEShipment(VirtueMartCart $cart, $selected, &$htmlIn) {
-        $js_html = '';
         if ($this->getPluginMethods($cart->vendorId) === 0) {
             return FALSE;
         }
@@ -738,11 +619,8 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
         $document->addStyleSheet($this->model->_media_url . 'css/packetery.css?v=' . filemtime($this->model->_media_path . 'css/packetery.css'));
 
-        // If user set Shipping address same as Billing we take the billing address
-        // (shipping address may contain other data but that is discarded)
         $address = $this->getAddressFromCart($cart);
 
-        // GET CODE OF SELECTED COUNTRY
         $countryCode = '';
         if( isset( $address['virtuemart_country_id'] ) )
         {
@@ -752,23 +630,15 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         // If the country stored in session is different from the one in the address
         // we clear session variables = the pickup point is deselected
         $shipmentIds = $this->model->getShipmentMethodIds();
-        if ($shipmentIds) {
-            foreach ($shipmentIds as $shipmentId) {
-                $countrySession = $this->shipmentMethodStorage->get($shipmentId, 'branch_country', '');
-                if ($countrySession !== '' && $countrySession !== $countryCode) {
-                    $this->clearPickedDeliveryPoint($shipmentId);
-                }
+        foreach ($shipmentIds as $shipmentId) {
+            $countrySession = $this->shipmentMethodStorage->get($shipmentId, 'branch_country', '');
+            if ($countrySession !== '' && $countrySession !== $countryCode) {
+                $this->clearPickedDeliveryPoint($shipmentId);
             }
         }
 
         $lang = JFactory::getLanguage();
         $langCode = substr($lang->getTag(), 0, strpos($lang->getTag(), '-'));
-
-        if (!empty($this->model->errors))
-        {
-            //api key or smth is wrong - more info shows in administration
-            return false;
-        }
 
         $html = array();
         $method_name = $this->_psType . '_name';
@@ -857,7 +727,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         }
 
         if ($shouldIncludeTailBlock) {
-            $tailBlockHtml = $this->getTailBlockHtml($activeCheckout, $countryCode, $langCode, $carrierId);
+            $tailBlockHtml = $this->getTailBlockHtml($activeCheckout, $langCode);
             $html[$key] .= $tailBlockHtml;
         }
 
@@ -875,7 +745,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     private static function createWidgetVendorsParam(
         ShipmentMethod $shipmentMethod,
         $countryCode,
-        array $carrierIds = []
+        array $carrierIds
     ) {
         $widgetVendors = [];
         $vendorGroups = $shipmentMethod->getVendorGroups();
@@ -947,13 +817,13 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         }
 
         $method = $this->getVmPluginMethod($virtuemartShipmentMethodId);
-        if (empty($method) || $method->shipment_element !== VirtueMartModelZasilkovna::PLG_NAME) {
+        if ($method->shipment_element !== VirtueMartModelZasilkovna::PLG_NAME) {
             $this->clearPickedDeliveryPoint($virtuemartShipmentMethodId);
             return null; // not Packetery method
         }
 
         $address = $this->getAddressFromCart($cart);
-        if (empty($address) || empty($address['virtuemart_country_id'])) {
+        if (empty($address['virtuemart_country_id'])) {
             $this->clearPickedDeliveryPoint($virtuemartShipmentMethodId);
             return null; // destination country not specified yet
         }
@@ -1014,17 +884,9 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      */
     function getOrderShipmentHtml(\VirtueMartModelZasilkovna\Order\Order $order)
     {
-        if (!$order) {
-            return '';
-        }
-
-        JFactory::getLanguage()->load('plg_vmshipment_zasilkovna');
-
         $html = '<table class="adminlist">' . "\n";
         $html .= $this->getHtmlRowBE('PLG_VMSHIPMENT_PACKETERY_SHIPPING_NAME', $order->getShipmentName());
-        if (!$order->isHomeDelivery()) {
-            $html .= $this->getHtmlRowBE('PLG_VMSHIPMENT_PACKETERY_BRANCH', $order->getBranchNameStreet());
-        }
+        $html .= $this->getHtmlRowBE('PLG_VMSHIPMENT_PACKETERY_BRANCH', $order->getBranchNameStreet());
         $html .= $this->getHtmlRowBE('COM_VIRTUEMART_CURRENCY', $order->getBranchCurrency());
         $html .= '</table>' . "\n";
 
@@ -1057,72 +919,25 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     }
 
     /**
-     * This method is fired when showing when priting an Order
-     * It displays the the payment method-specific data.
-     *
-     * @param integer $order_number The order ID
-     * @param integer $virtuemart_shipmentmethod_id method used for this order
-     * @return mixed Null when for payment methods that were not selected, text (HTML) otherwise
-     * @author Valerie Isaksen
-     */
-    function plgVmonShowOrderPrint($order_number, $virtuemart_shipmentmethod_id) {
-        if(!($this->selectedThisByMethodId($virtuemart_shipmentmethod_id))) {
-            return NULL;
-        }
-
-        $html = $this->onShowOrderPrint($order_number, $virtuemart_shipmentmethod_id);
-
-        return $html;
-    }
-
-    /**
-     * @param $name
-     * @param $id
-     * @param $data
-     * @return mixed
-     */
-    function plgVmDeclarePluginParamsShipment($name, $id, &$data) {
-        return $this->declarePluginParams('shipment', $name, $id, $data);
-    }
-
-    /**
-     * @param $name
-     * @param $id
-     * @param $table
-     * @return mixed
-     */
-    function plgVmSetOnTablePluginParamsShipment($name, $id, &$table) {
-        return $this->setOnTablePluginParams($name, $id, $table);
-    }
-
-    /**
      * @param $data
      * @param \TableShipmentmethods $table
      * @return void
      */
     function plgVmSetOnTablePluginShipment(&$data, &$table)
     {
-        if (empty($data)) {
-            return;
-        }
-
         $isBeingCreated = empty($data['virtuemart_shipmentmethod_id']);
         $isZasilkovna = isset($data['shipment_element']) && $data['shipment_element'] === VirtueMartModelZasilkovna::PLG_NAME;
         $wasZasilkovna = null;
         if (!$isBeingCreated) {
             $persistedMethod = $this->getPluginMethod($data['virtuemart_shipmentmethod_id']);
-            if ($persistedMethod) {
-                if (version_compare(vmVersion::$RELEASE, '4', '>=')) {
-                    $table->_varsToPushParam = $persistedMethod->_varsToPushParam;
-                    foreach ($table->_varsToPushParam as $paramKey => $paramValue) {
-                        if (!isset($table->{$paramKey})) {
-                            $table->{$paramKey} = $data['params'][$paramKey];
-                        }
-                    }
+            $table->_varsToPushParam = $persistedMethod->_varsToPushParam;
+            foreach ($table->_varsToPushParam as $paramKey => $paramValue) {
+                if (!isset($table->{$paramKey})) {
+                    $table->{$paramKey} = $data['params'][$paramKey];
                 }
-
-                $wasZasilkovna = $persistedMethod->shipment_element === VirtueMartModelZasilkovna::PLG_NAME;
             }
+
+            $wasZasilkovna = $persistedMethod->shipment_element === VirtueMartModelZasilkovna::PLG_NAME;
         }
 
         // clones have data already set
@@ -1142,7 +957,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             return;
         }
 
-        if (!$isZasilkovna || $isBeingCreated) {
+        if (!$isZasilkovna) {
             return; // method must be saved to show plugin specific configuration
         }
 
@@ -1150,7 +965,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
         $formData = $data;
         if (!$form->validate($formData)) {
-            // Get validation errors
             $errors = $form->getErrors();
             foreach ($errors as $error) {
                 JFactory::getApplication()->enqueueMessage($error->getMessage(), 'error');
@@ -1170,7 +984,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
         if ($report->isValid() === false || $form->getErrors() !== []) {
             foreach ($report->getErrors() as $error) {
-                if ($error->params && count($error->params) > 0) {
+                if (count($error->params) > 0) {
                     vmError(JText::sprintf($error->translationCode, ...$error->params));
                 } else {
                     vmError(JText::_($error->translationCode));
@@ -1182,8 +996,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         } else {
             $resortedClone = $method->getResortedClone();
             $data = $resortedClone->toArray();
-            // save old value of setting for recreation of indexes
-            VmConfig::set(self::ZASILKOVNA_OLD_RECREATE_KEY_VALUE, VmConfig::get('reCreaKey', 1));
             //turn off recreation of indexes
             VmConfig::set('reCreaKey', 0);
         }
@@ -1215,16 +1027,12 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
     /**
      * @param \VirtueMartModelZasilkovna\CheckoutModules\AbstractResolver $activeCheckout
-     * @param string $country2code
      * @param string $langCode
-     * @param int|null $carrierId
      * @return string
      */
     public function getTailBlockHtml(
         \VirtueMartModelZasilkovna\CheckoutModules\AbstractResolver $activeCheckout,
-        $country2code,
-        $langCode,
-        $carrierId
+        $langCode
     ) {
         $this->renderer->setTemplate($activeCheckout->getTailBlock());
 
@@ -1242,17 +1050,13 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             [
                 'savePickupPointUrl' => $this->createSignalUrl('saveSelectedPoint'),
                 'apiKey' => $this->model->api_key,
-                'country' => $country2code,
                 'language' => $langCode,
                 'version' => $this->getVersionString(),
                 'widgetJsUrl' => $this->model->_media_url . 'js/widget.js?v=' . filemtime($this->model->_media_path . 'js/widget.js'),
                 'errorPickupPointNotSelected' => \JText::_('PLG_VMSHIPMENT_PACKETERY_SHIPMENT_NOT_SELECTED'),
                 'tailBlockJsPath' => $tailBlockJsPath,
             ];
-        
-        if ($carrierId) {
-            $templateVariables['carriers'] = $carrierId;
-        }
+
         $this->renderer->setVariables($templateVariables);
 
         return $this->renderer->renderToString();
@@ -1261,49 +1065,37 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     private function addPacketaToolbarButtons(\VirtueMartModelZasilkovna\Order\Order $order)
     {
         $toolbar = JToolbar::getInstance('toolbar');
-        if (version_compare(JVERSION, '4.0.0', '>=')) {
-            if ($order->hasPacketId()) {
-                $button = new LinkButton(
-                    'packetaPrintLabel',
-                    JText::_('PLG_VMSHIPMENT_PACKETERY_PRINT_LABEL'),
-                    [
-                        'icon' => 'icon-printer',
-                        'class' => 'btn btn-small',
-                        'url' => '#',
-                    ]
-                );
-            } else {
-                $submitUrl = 'index.php?option=com_virtuemart&view=zasilkovna&task=submitPacket&virtuemart_order_id=' . $order->getVirtuemartOrderId();
-                $button = new LinkButton(
-                    'packetaSubmitPacket',
-                    JText::_('PLG_VMSHIPMENT_PACKETERY_SUBMIT_TO_PACKETA'),
-                    [
-                        'icon' => 'icon-envelope',
-                        'class' => 'btn btn-small',
-                        'url' => $submitUrl,
-                    ]
-                );
-            }
-
-            $button->setParent($toolbar);
-            $items = $toolbar->getItems();
-            // Last button is Help
-            $lastButton = array_pop($items);
-            $items[] = $button;
-            $items[] = $lastButton;
-
-            $toolbar->setItems($items);
-        } elseif ($order->hasPacketId()) {
-            $buttonHtml = '<button id="toolbar-packetaPrintLabel" class="btn btn-small">
-                              <span class="icon-print" title="' . JText::_('PLG_VMSHIPMENT_PACKETERY_PRINT_LABEL') . '"></span> ' .
-                              JText::_('PLG_VMSHIPMENT_PACKETERY_PRINT_LABEL') .
-                          '</button>';
-
-            $toolbar->appendButton('Custom', $buttonHtml, 'packetaPrintLabel');
+        if ($order->hasPacketId()) {
+            $button = new LinkButton(
+                'packetaPrintLabel',
+                JText::_('PLG_VMSHIPMENT_PACKETERY_PRINT_LABEL'),
+                [
+                    'icon' => 'icon-printer',
+                    'class' => 'btn btn-small',
+                    'url' => '#',
+                ]
+            );
         } else {
             $submitUrl = 'index.php?option=com_virtuemart&view=zasilkovna&task=submitPacket&virtuemart_order_id=' . $order->getVirtuemartOrderId();
-            JToolbarHelper::link($submitUrl, JText::_('PLG_VMSHIPMENT_PACKETERY_SUBMIT_TO_PACKETA'), 'envelope');
+            $button = new LinkButton(
+                'packetaSubmitPacket',
+                JText::_('PLG_VMSHIPMENT_PACKETERY_SUBMIT_TO_PACKETA'),
+                [
+                    'icon' => 'icon-envelope',
+                    'class' => 'btn btn-small',
+                    'url' => $submitUrl,
+                ]
+            );
         }
+
+        $button->setParent($toolbar);
+        $items = $toolbar->getItems();
+        // Last button is Help
+        $lastButton = array_pop($items);
+        $items[] = $button;
+        $items[] = $lastButton;
+
+        $toolbar->setItems($items);
     }
 
     /**

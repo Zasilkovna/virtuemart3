@@ -58,10 +58,6 @@ class Detail
                 filemtime(JPATH_ROOT . '/media/com_zasilkovna/media/js/order-detail.js')
             )
         );
-        $isJoomla4OrNewer = version_compare(JVERSION, '4.0.0', '>=');
-        $document->addScriptDeclaration(
-            "var isJoomla4OrNewer = " . json_encode($isJoomla4OrNewer) . ";"
-        );
 
         return $detailsHtml . $detailFormHtml . $printLabelFormHtml;
     }
@@ -146,15 +142,11 @@ class Detail
     }
     
     /**
-     * @param Order|null $order
+     * @param Order $order
      * @return string
      */
-    public function renderPrintLabelForm(Order $order = null)
+    public function renderPrintLabelForm(Order $order)
     {
-        if (!$order) {
-            return '';
-        }
-
         $labelFormatType = $this->getLabelFormatType($order);
 
         $this->renderer->setVariables([

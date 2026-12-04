@@ -27,21 +27,13 @@ function escapeToCloseModal(event) {
 }
 
 jQuery(document).ready(function () {
-    if (isJoomla4OrNewer) {
-        jQuery('.uk-card-body #showPacketeryUpdateOrderDetail .vmicon-16-editadd').addClass('jm4');
-    }
-
     jQuery('#showPacketeryUpdateOrderDetail').on('click', function (event) {
         jQuery('#packeteryUpdateOrderDetail').toggle();
         event.preventDefault();
     });
 
     jQuery('#toolbar-packetaPrintLabel').on('click', function (event) {
-        var container = jQuery('.subhead').length
-            ? jQuery('.subhead')  // Joomla 3.x
-            : jQuery('#subhead-container'); // Joomla 4.x
-
-        container.append(jQuery('#packeteryPrintLabelModal'));
+        jQuery('.subhead').append(jQuery('#packeteryPrintLabelModal'));
 
         var position = jQuery(this).position();
         var buttonHeight = jQuery(this).outerHeight();

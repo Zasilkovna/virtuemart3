@@ -47,7 +47,6 @@ class Downloader
         $json = $this->downloadJson($lang);
         $carriers = $this->getFromJson($json);
 
-        $errorDetails = null;
         if (!$this->validateCarrierData($carriers, $errorDetails)) {
             $this->log("Validation failed: {$errorDetails}");
             $this->saveFeedCopy($json);
@@ -324,7 +323,7 @@ class Downloader
      * @param string|null $errorDetails Set to the reason when the method returns false
      * @return bool
      */
-    private function validateCarrierData(array $carriers, ?string &$errorDetails = null): bool
+    private function validateCarrierData(array $carriers, ?string &$errorDetails): bool
     {
         if (empty($carriers)) {
             $errorDetails = 'Empty carrier data';
