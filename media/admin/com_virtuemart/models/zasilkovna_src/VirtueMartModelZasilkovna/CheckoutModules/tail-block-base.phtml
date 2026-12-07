@@ -13,8 +13,19 @@
 
 </script>
 <script src="https://widget.packeta.com/v6/www/js/library.js"></script>
-<script src="<?php echo htmlentities($widgetJsUrl); ?>"></script>
-<script>toggleZasilkovnaBox();</script>
+<script>
+    // A checkout can insert this HTML with jQuery.globalEval disabled (RuposTel OPC): a same-origin <script src> does not run.
+    if (typeof toggleZasilkovnaBox === 'function') {
+        toggleZasilkovnaBox();
+    } else if (!window.packetery.widgetJsRequested) {
+        window.packetery.widgetJsRequested = true;
+        document.head.appendChild(Object.assign(document.createElement('script'), {
+            src: <?php echo json_encode($widgetJsUrl); ?>,
+            onload: function() { toggleZasilkovnaBox(); },
+            onerror: function() { window.packetery.widgetJsRequested = false; }
+        }));
+    }
+</script>
 
 <?php if ($tailBlockJsPath) { ?>
     <script src="<?php echo htmlentities($tailBlockJsPath); ?>"></script>

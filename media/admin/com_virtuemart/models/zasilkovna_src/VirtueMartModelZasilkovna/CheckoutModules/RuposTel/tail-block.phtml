@@ -2,7 +2,8 @@
 
 <script>
     window.packetery.opcValidationCallback = function() {
-        if(isPacketeryShippingSelected() && !isPacketeryShippingPointSelected()) {
+        // Before widget.js loads, the server check plgVmOnCheckoutCheckDataShipment validates the point.
+        if (typeof isPacketeryShippingSelected === 'function' && isPacketeryShippingSelected() && !isPacketeryShippingPointSelected()) {
             alert(<?php echo json_encode($errorPickupPointNotSelected); ?>);
             return false;
         }
