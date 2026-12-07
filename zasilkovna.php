@@ -47,6 +47,9 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     /** @var \VirtueMartModelZasilkovna\Carrier\Repository */
     protected $carrierRepository;
 
+    /** @var bool */
+    private $isWidgetJsAddedToDocument = false;
+
     /**
      * plgVmShipmentZasilkovna constructor.
      *
@@ -618,6 +621,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         $document = JFactory::getDocument();
 
         $document->addStyleSheet($this->model->_media_url . 'css/packetery.css?v=' . filemtime($this->model->_media_path . 'css/packetery.css'));
+        $this->addWidgetJsToDocument();
 
         $address = $this->getAddressFromCart($cart);
 
@@ -1052,7 +1056,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
                 'apiKey' => $this->model->api_key,
                 'language' => $langCode,
                 'version' => $this->getVersionString(),
-                'widgetJsUrl' => $this->model->_media_url . 'js/widget.js?v=' . filemtime($this->model->_media_path . 'js/widget.js'),
+                'widgetJsUrl' => $this->getWidgetJsUrl(),
                 'errorPickupPointNotSelected' => \JText::_('PLG_VMSHIPMENT_PACKETERY_SHIPMENT_NOT_SELECTED'),
                 'tailBlockJsPath' => $tailBlockJsPath,
             ];
@@ -1060,6 +1064,54 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         $this->renderer->setVariables($templateVariables);
 
         return $this->renderer->renderToString();
+    }
+
+    /**
+     * RuposTel OPC triggers this event only on a full checkout render.
+     * This handler adds widget.js to the document head before OPC inserts the shipping HTML,
+     * also when a published Packeta method is not offered yet, for example before a country change.
+     *
+     * @param VirtueMartCart $cart
+     * @param array<int, \stdClass> $plugins
+     * @param string $html
+     */
+    public function loadPluginJavascriptOPC(&$cart, &$plugins, &$html): void
+    {
+        // OPC can replace the plugin base class with its own handler of this event. Keep its behaviour.
+        if (method_exists(parent::class, 'loadPluginJavascriptOPC')) {
+            parent::loadPluginJavascriptOPC($cart, $plugins, $html);
+        }
+
+        if ($this->getPluginMethods($cart->vendorId) === 0) {
+            return;
+        }
+
+        $this->addWidgetJsToDocument();
+    }
+
+    /**
+     * Adds widget.js to the document head, so its functions exist before the customer selects a shipping method.
+     * library.js stays in the shipping HTML, so pages that do not offer Packeta do not load it.
+     */
+    private function addWidgetJsToDocument(): void
+    {
+        if ($this->isWidgetJsAddedToDocument) {
+            return;
+        }
+
+        $document = JFactory::getDocument();
+        if ($document->getType() !== 'html') {
+            return;
+        }
+
+        JHtml::_('jquery.framework');
+        $document->addScript($this->getWidgetJsUrl());
+        $this->isWidgetJsAddedToDocument = true;
+    }
+
+    private function getWidgetJsUrl(): string
+    {
+        return $this->model->_media_url . 'js/widget.js?v=' . filemtime($this->model->_media_path . 'js/widget.js');
     }
 
     private function addPacketaToolbarButtons(\VirtueMartModelZasilkovna\Order\Order $order)
