@@ -1,21 +1,6 @@
-<?php
-$loadWidgetJsDynamically = true;
-include __DIR__ . '/../tail-block-base.phtml';
-?>
+<?php include __DIR__ . '/../tail-block-base.phtml'; ?>
 
 <script>
-    // RuposTel OPC inserts this HTML with jQuery.globalEval disabled: a same-origin <script src> does not run.
-    if (typeof toggleZasilkovnaBox === 'function') {
-        toggleZasilkovnaBox();
-    } else if (!window.packetery.widgetJsRequested) {
-        window.packetery.widgetJsRequested = true;
-        document.head.appendChild(Object.assign(document.createElement('script'), {
-            src: <?php echo json_encode($widgetJsUrl); ?>,
-            onload: function() { toggleZasilkovnaBox(); },
-            onerror: function() { window.packetery.widgetJsRequested = false; }
-        }));
-    }
-
     window.packetery.opcValidationCallback = function() {
         // Before widget.js loads, the server check plgVmOnCheckoutCheckDataShipment validates the point.
         if (typeof isPacketeryShippingSelected === 'function' && isPacketeryShippingSelected() && !isPacketeryShippingPointSelected()) {
