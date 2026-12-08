@@ -648,7 +648,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         }
 
         $activeCheckout = $this->checkoutModuleDetector->getActiveCheckout();
-        $shouldIncludeTailBlock = false;
+        $tailBlockKey = null;
 
         foreach($this->methods as $key => $method) {
 
@@ -684,8 +684,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
                 }
             }
 
-            $html[$key] = '';
-
             if($this->checkConditions($cart, $method, $cart->cartPrices)) {
                 $methodSalesPrice = $this->calculateSalesPrice($cart, $method, $cart->cartPrices);
                 $method->$method_name = $this->renderPluginName($method);
@@ -717,7 +715,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
                 $html[$key] = $isHdCarrier ? $baseHtml : $this->renderer->renderToString();
 
                 if (!$isHdCarrier) {
-                    $shouldIncludeTailBlock = true;
+                    $tailBlockKey = $key;
                 }
             }
         }
@@ -726,9 +724,8 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             return FALSE;
         }
 
-        if ($shouldIncludeTailBlock) {
-            $tailBlockHtml = $this->getTailBlockHtml($activeCheckout, $langCode);
-            $html[$key] .= $tailBlockHtml;
+        if ($tailBlockKey !== null) {
+            $html[$tailBlockKey] .= $this->getTailBlockHtml($activeCheckout, $langCode);
         }
 
         $htmlIn[] = $html;
