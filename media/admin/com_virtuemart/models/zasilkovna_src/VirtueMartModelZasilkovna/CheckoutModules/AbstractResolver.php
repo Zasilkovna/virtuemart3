@@ -36,13 +36,6 @@ abstract class AbstractResolver
         return $this->getDir() . '/template.phtml';
     }
 
-    /** Returns absolute path to PHTML file representing HTML ending piece after all Packeta boxes in checkout in delivery method selection section
-     * @return string
-     */
-    public function getTailBlock() {
-        return $this->getDir() . '/tail-block.phtml';
-    }
-
     /** Returns absolute path to Javascript file representing ending piece after all Packeta boxes in checkout in delivery method selection section
      * @return string|null
      */

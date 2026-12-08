@@ -1,5 +1,7 @@
 <?php
 
+use Joomla\CMS\Factory;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Toolbar\Button\LinkButton;
 use VirtueMartModelZasilkovna\ShipmentMethod;
 use VirtueMartModelZasilkovna\Carrier\VendorGroups;
@@ -119,7 +121,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
         $activeCheckout = $this->checkoutModuleDetector->getActiveCheckout();
         $jsFile = $activeCheckout->getTailBlockJs();
-        if (is_file($jsFile)) {
+        if ($jsFile !== null && is_file($jsFile)) {
             echo file_get_contents($jsFile);
         } else {
             http_response_code(404);
@@ -363,7 +365,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     /**
      * @return string versionString
      */
-    function getVersionString(){
+    public static function getVersionString(){
         $versionStrings = array(
             'joomla'        => "Joomla-".Joomla\CMS\Version::MAJOR_VERSION.".".Joomla\CMS\Version::MINOR_VERSION,
             'virtuemart'    => "VirtueMart-".vmVersion::$RELEASE,
@@ -615,10 +617,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         // DO NOT DISPLAY OPTION IF CART WEIGHT OVER GLOBAL LIMIT
         $weight = $this->getOrderWeight($cart, self::DEFAULT_WEIGHT_UNIT);
 
-        $document = JFactory::getDocument();
-
-        $document->addStyleSheet($this->model->_media_url . 'css/packetery.css?v=' . filemtime($this->model->_media_path . 'css/packetery.css'));
-
         $address = $this->getAddressFromCart($cart);
 
         $countryCode = '';
@@ -637,9 +635,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             }
         }
 
-        $lang = JFactory::getLanguage();
-        $langCode = substr($lang->getTag(), 0, strpos($lang->getTag(), '-'));
-
         $html = array();
         $method_name = $this->_psType . '_name';
 
@@ -648,7 +643,18 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         }
 
         $activeCheckout = $this->checkoutModuleDetector->getActiveCheckout();
-        $shouldIncludeTailBlock = false;
+        self::loadAssets($activeCheckout);
+        $languageTag = JFactory::getLanguage()->getTag();
+        $widgetDefaults = [
+            'savePickupPointUrl' => self::createSignalUrl('saveSelectedPoint'),
+            'apiKey' => $this->model->api_key,
+            'language' => explode('-', $languageTag, 2)[0],
+            'version' => self::getVersionString(),
+        ];
+        if ($activeCheckout instanceof \VirtueMartModelZasilkovna\CheckoutModules\RuposTel\Resolver) {
+            $widgetDefaults['opcPickupPointRequired'] = \JText::_('PLG_VMSHIPMENT_PACKETERY_SHIPMENT_NOT_SELECTED');
+        }
+
 
         foreach($this->methods as $key => $method) {
 
@@ -689,24 +695,36 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             if($this->checkConditions($cart, $method, $cart->cartPrices)) {
                 $methodSalesPrice = $this->calculateSalesPrice($cart, $method, $cart->cartPrices);
                 $method->$method_name = $this->renderPluginName($method);
-                $baseHtml = $this->getPluginHtml($method, $selected, $methodSalesPrice);
+                $radioAttributes = ' data-is-packeta="1"';
+                if (!$isHdCarrier) {
+                    $widgetOptions = $widgetDefaults;
+                    $widgetOptions['vendors'] = $carrierId
+                        ? [self::createWidgetVendor($countryCode, null, $carrierId)]
+                        : self::createWidgetVendorsParam(
+                            $zasMethod,
+                            $countryCode,
+                            $this->carrierRepository->getAllActiveCarrierIds(true, $countryCode)
+                        );
+                    $radioAttributes .= ' data-packeta-options="'
+                        . htmlspecialchars(json_encode($widgetOptions), ENT_QUOTES, 'UTF-8') . '"';
+                }
+
+                $baseHtml = preg_replace_callback(
+                    '~<input\b(?=[^>]*\sname\s*=\s*["\']virtuemart_shipmentmethod_id["\'])(?=[^>]*\stype\s*=\s*["\']radio["\'])~i',
+                    static function ($match) use ($radioAttributes) {
+                        return $match[0] . $radioAttributes;
+                    },
+                    $this->getPluginHtml($method, $selected, $methodSalesPrice),
+                    1
+                );
 
                 $this->renderer->setTemplate($activeCheckout->getTemplate());
-
-                $widgetVendors = (!$isHdCarrier && $carrierId)
-                    ? [self::createWidgetVendor($countryCode, null, $carrierId)]
-                    : self::createWidgetVendorsParam(
-                        $zasMethod,
-                        $countryCode,
-                        $this->carrierRepository->getAllActiveCarrierIds(true, $countryCode)
-                        );
 
                 $this->renderer->setVariables(
                     [
                         'selectPoint' => \JText::_('PLG_VMSHIPMENT_PACKETERY_WIDGET_SELECT_POINT'),
                         'selectedPoint' => \JText::_('PLG_VMSHIPMENT_PACKETERY_WIDGET_SELECTED_POINT'),
                         'enterAddress' => \JText::_('PLG_VMSHIPMENT_PACKETERY_WIDGET_ENTER_ADDRESS'),
-                        'widgetVendors' => json_encode($widgetVendors),
                         'baseHtml' => $baseHtml,
                         'isCountrySelected' => !empty($address['virtuemart_country_id']),
                         'savedBranchNameStreet' =>
@@ -715,20 +733,11 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
                 );
 
                 $html[$key] = $isHdCarrier ? $baseHtml : $this->renderer->renderToString();
-
-                if (!$isHdCarrier) {
-                    $shouldIncludeTailBlock = true;
-                }
             }
         }
 
         if(empty($html)) {
             return FALSE;
-        }
-
-        if ($shouldIncludeTailBlock) {
-            $tailBlockHtml = $this->getTailBlockHtml($activeCheckout, $langCode);
-            $html[$key] .= $tailBlockHtml;
         }
 
         $htmlIn[] = $html;
@@ -798,7 +807,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      * @param array $params
      * @return string
      */
-    protected function createSignalUrl($task, array $params = []) {
+    protected static function createSignalUrl($task, array $params = []) {
         $params['task'] = $task;
         $params['option'] = 'com_virtuemart';
         $params['view'] = 'plugin';
@@ -1026,40 +1035,56 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     }
 
     /**
-     * @param \VirtueMartModelZasilkovna\CheckoutModules\AbstractResolver $activeCheckout
-     * @param string $langCode
-     * @return string
+     * Register checkout assets on the initialized HTML document.
+     * Ajax checkout integrations can call this when rendering their initial page.
      */
-    public function getTailBlockHtml(
-        \VirtueMartModelZasilkovna\CheckoutModules\AbstractResolver $activeCheckout,
-        $langCode
+    public static function loadAssets(
+        \VirtueMartModelZasilkovna\CheckoutModules\AbstractResolver $activeCheckout = null
     ) {
-        $this->renderer->setTemplate($activeCheckout->getTailBlock());
+        static $loadedDocument;
 
-        $tailBlockJsPath = null;
-        if (is_file($activeCheckout->getTailBlockJs())) {
-            $tailBlockJsPath = $this->createSignalUrl(
-                'provideCheckoutTailBlockJsFile',
-                [
-                    'v' => filemtime($activeCheckout->getTailBlockJs())
-                ]
-            );
+        $factory = class_exists(Factory::class) ? Factory::class : 'JFactory';
+        try {
+            $app = $factory::getApplication();
+            $document = is_callable([$app, 'getDocument']) ? $app->getDocument() : null;
+        } catch (\RuntimeException $exception) {
+            return;
         }
 
-        $templateVariables =
-            [
-                'savePickupPointUrl' => $this->createSignalUrl('saveSelectedPoint'),
-                'apiKey' => $this->model->api_key,
-                'language' => $langCode,
-                'version' => $this->getVersionString(),
-                'widgetJsUrl' => $this->model->_media_url . 'js/widget.js?v=' . filemtime($this->model->_media_path . 'js/widget.js'),
-                'errorPickupPointNotSelected' => \JText::_('PLG_VMSHIPMENT_PACKETERY_SHIPMENT_NOT_SELECTED'),
-                'tailBlockJsPath' => $tailBlockJsPath,
-            ];
+        // Joomla 3 can keep the initialized document on the factory.
+        if ($document === null && version_compare(JVERSION, '4.0', '<')) {
+            $document = $factory::$document;
+        }
 
-        $this->renderer->setVariables($templateVariables);
+        if (!$document || $document === $loadedDocument || $document->getType() !== 'html') {
+            return;
+        }
 
-        return $this->renderer->renderToString();
+        if ($activeCheckout === null) {
+            $activeCheckout = (new \VirtueMartModelZasilkovna\CheckoutModuleDetector())->getActiveCheckout();
+        }
+
+        $model = VmModel::getModel('zasilkovna');
+        $htmlHelper = class_exists(HTMLHelper::class) ? HTMLHelper::class : 'JHtml';
+        try {
+            $htmlHelper::_('jquery.framework');
+        } catch (\Joomla\CMS\WebAsset\Exception\InvalidActionException $exception) {
+            // The document has already rendered its head.
+            return;
+        }
+
+        $document->addStyleSheet($model->_media_url . 'css/packetery.css?v=' . filemtime($model->_media_path . 'css/packetery.css'));
+        $document->addScript('https://widget.packeta.com/v6/www/js/library.js');
+        $document->addScript($model->_media_url . 'js/widget.js?v=' . filemtime($model->_media_path . 'js/widget.js'));
+
+        $tailBlockJsPath = $activeCheckout ? $activeCheckout->getTailBlockJs() : null;
+        if ($tailBlockJsPath !== null) {
+            $document->addScript(self::createSignalUrl('provideCheckoutTailBlockJsFile', [
+                'v' => filemtime($tailBlockJsPath),
+            ]));
+        }
+
+        $loadedDocument = $document;
     }
 
     private function addPacketaToolbarButtons(\VirtueMartModelZasilkovna\Order\Order $order)
