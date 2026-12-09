@@ -86,7 +86,7 @@ Next, select ** VirtueMart ** / ** Shipment Methods ** in the top menu and add a
 
 ### OPC support
 
-- *One Page Checkout for VirtueMart* from [RuposTel](https://www.rupostel.com/)
+- *One Page Checkout for VirtueMart* from [RuposTel](https://www.rupostel.com/), version 2.0.467 or later
 
 In case you are using another third-party cart module, please write to [e-commerce.support@packeta.com](mailto:e-commerce.support@packeta.com).
 Packeta module may not work with another OPC module.
@@ -203,7 +203,7 @@ Dále je potřeba zvolit v horním menu položku **VirtueMart** / **Shipment Met
 - Přímé podání zásilek do systému Zásilkovny a tisk štítků.
 
 ### Podpora pro OPC
-- *One Page Checkout for VirtueMart* od [RuposTel](https://www.rupostel.com/)
+- *One Page Checkout for VirtueMart* od [RuposTel](https://www.rupostel.com/), verze 2.0.467 nebo novější
 
 Pokud používáte nějaký jiný modul košíku třetí strany, napište nám [e-commerce.support@packeta.com](mailto:e-commerce.support@packeta.com).
 Modul Zásilkovny nemusí být s jiným OPC modulem funkční.

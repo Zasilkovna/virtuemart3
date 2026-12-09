@@ -1,5 +1,6 @@
-// TOS and Packeta point validation in one-page checkout
 jQuery(function(){
+    // Do not start this file with a comment: vmJsApi reads a script that starts with "/" as a URL.
+    // TOS and Packeta point validation in the standard VirtueMart checkout
     setTimeout(function(){
         Virtuemart.bCheckoutButton = function(e) {
             e.preventDefault();
