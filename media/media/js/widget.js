@@ -52,7 +52,7 @@ jQuery(function() {
 			if (!pickupPoint.id)
 				return;
 
-			getSelectedPacketeryBox().find('.picked-delivery-place').html(pickupPoint.nameStreet + ', ' + pickupPoint.zip);
+			getSelectedPacketeryBox().find('.picked-delivery-place').text(pickupPoint.nameStreet + ', ' + pickupPoint.zip);
 			var selectedShipmentId = jQuery('input[name=virtuemart_shipmentmethod_id]:checked').val();
 
 			Virtuemart.startVmLoading({data: {msg: ''}});
