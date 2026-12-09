@@ -44,15 +44,27 @@ abstract class AbstractResolver
     }
 
     /** Returns absolute path to Javascript file representing ending piece after all Packeta boxes in checkout in delivery method selection section
-     * @return string|null
      */
-    public function getTailBlockJs() {
+    private function getTailBlockJs(): ?string {
         $path = $this->getDir() . '/tail-block.js';
         if (is_file($path)) {
             return $path;
         }
 
         return null;
+    }
+
+    /**
+     * Adds the tail block script to vmJsApi.
+     * VirtueMart prints it into #cart-js and runs it again after every AJAX cart update.
+     */
+    public function addTailBlockJs(): void {
+        $path = $this->getTailBlockJs();
+        if ($path === null) {
+            return;
+        }
+
+        \vmJsApi::addJScript('packetery-tail-block', file_get_contents($path));
     }
 
     /**

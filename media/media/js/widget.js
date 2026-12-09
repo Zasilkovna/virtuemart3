@@ -42,6 +42,10 @@ jQuery(function() {
 			widgetOptions.vendors = widgetVendors;
 		}
 
+		if (typeof Packeta === 'undefined') {
+			return;
+		}
+
 		Packeta.Widget.pick(packetery.apiKey, function(pickupPoint){
 			if (pickupPoint === null)
 				return;
