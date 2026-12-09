@@ -1,6 +1,7 @@
 <?php
 
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Toolbar\Button\LinkButton;
 use VirtueMartModelZasilkovna\CheckoutModules\AssetLoader;
 use VirtueMartModelZasilkovna\ShipmentMethod;
@@ -1032,7 +1033,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
                 'apiKey' => $this->model->api_key,
                 'language' => $langCode,
                 'version' => $this->getVersionString(),
-                'errorPickupPointNotSelected' => \JText::_('PLG_VMSHIPMENT_PACKETERY_SHIPMENT_NOT_SELECTED'),
+                'errorPickupPointNotSelected' => Text::_('PLG_VMSHIPMENT_PACKETERY_PICKUP_POINT_NOT_SELECTED'),
             ];
 
         $this->renderer->setVariables($templateVariables);
