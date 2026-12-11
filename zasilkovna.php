@@ -1,6 +1,9 @@
 <?php
 
+use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Toolbar\Button\LinkButton;
+use VirtueMartModelZasilkovna\CheckoutModules\AssetLoader;
 use VirtueMartModelZasilkovna\ShipmentMethod;
 use VirtueMartModelZasilkovna\Carrier\VendorGroups;
 
@@ -109,23 +112,6 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         ];
 
         return new JResponseJson($response);
-    }
-
-    public function handleProvideCheckoutTailBlockJsFile() {
-        /** @var \Joomla\CMS\Application\CMSApplication $app */
-        $app = JFactory::getApplication();
-        $app->setHeader('Content-Type', 'application/javascript', true);
-        $app->sendHeaders();
-
-        $activeCheckout = $this->checkoutModuleDetector->getActiveCheckout();
-        $jsFile = $activeCheckout->getTailBlockJs();
-        if (is_file($jsFile)) {
-            echo file_get_contents($jsFile);
-        } else {
-            http_response_code(404);
-        }
-
-        jExit();
     }
 
     /**
@@ -612,12 +598,10 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             return FALSE;
         }
 
+        self::loadAssets();
+
         // DO NOT DISPLAY OPTION IF CART WEIGHT OVER GLOBAL LIMIT
         $weight = $this->getOrderWeight($cart, self::DEFAULT_WEIGHT_UNIT);
-
-        $document = JFactory::getDocument();
-
-        $document->addStyleSheet($this->model->_media_url . 'css/packetery.css?v=' . filemtime($this->model->_media_path . 'css/packetery.css'));
 
         $address = $this->getAddressFromCart($cart);
 
@@ -729,6 +713,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         if ($shouldIncludeTailBlock) {
             $tailBlockHtml = $this->getTailBlockHtml($activeCheckout, $langCode);
             $html[$key] .= $tailBlockHtml;
+            $activeCheckout->addTailBlockJs();
         }
 
         $htmlIn[] = $html;
@@ -793,17 +778,14 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         return $widgetVendor;
     }
 
-    /**
-     * @param string $task
-     * @param array $params
-     * @return string
-     */
-    protected function createSignalUrl($task, array $params = []) {
-        $params['task'] = $task;
-        $params['option'] = 'com_virtuemart';
-        $params['view'] = 'plugin';
-        $params['type'] = 'vmshipment';
-        $params['name'] = VirtueMartModelZasilkovna::PLG_NAME;
+    protected function createSignalUrl(string $task): string {
+        $params = [
+            'task' => $task,
+            'option' => 'com_virtuemart',
+            'view' => 'plugin',
+            'type' => 'vmshipment',
+            'name' => VirtueMartModelZasilkovna::PLG_NAME,
+        ];
         return Juri::base(true) . '/index.php?' . http_build_query($params);
     }
 
@@ -1026,6 +1008,15 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     }
 
     /**
+     * Called from plgVmDisplayListFEShipment() and by RuposTel OPC 2.0.467+.
+     * OPC checks with reflection that it is public static without required parameters.
+     */
+    public static function loadAssets(): void
+    {
+        (new AssetLoader())->load(Factory::getApplication()->getDocument());
+    }
+
+    /**
      * @param \VirtueMartModelZasilkovna\CheckoutModules\AbstractResolver $activeCheckout
      * @param string $langCode
      * @return string
@@ -1036,25 +1027,13 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     ) {
         $this->renderer->setTemplate($activeCheckout->getTailBlock());
 
-        $tailBlockJsPath = null;
-        if (is_file($activeCheckout->getTailBlockJs())) {
-            $tailBlockJsPath = $this->createSignalUrl(
-                'provideCheckoutTailBlockJsFile',
-                [
-                    'v' => filemtime($activeCheckout->getTailBlockJs())
-                ]
-            );
-        }
-
         $templateVariables =
             [
                 'savePickupPointUrl' => $this->createSignalUrl('saveSelectedPoint'),
                 'apiKey' => $this->model->api_key,
                 'language' => $langCode,
                 'version' => $this->getVersionString(),
-                'widgetJsUrl' => $this->model->_media_url . 'js/widget.js?v=' . filemtime($this->model->_media_path . 'js/widget.js'),
-                'errorPickupPointNotSelected' => \JText::_('PLG_VMSHIPMENT_PACKETERY_SHIPMENT_NOT_SELECTED'),
-                'tailBlockJsPath' => $tailBlockJsPath,
+                'errorPickupPointNotSelected' => Text::_('PLG_VMSHIPMENT_PACKETERY_PICKUP_POINT_NOT_SELECTED'),
             ];
 
         $this->renderer->setVariables($templateVariables);
