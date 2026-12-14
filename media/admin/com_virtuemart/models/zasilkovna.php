@@ -27,7 +27,6 @@ class VirtueMartModelZasilkovna extends VmModel
     protected $config;
 
     public $_media_url = "";
-    public $_media_path = "";
 
     private $_db_table_name = VirtueMartModelZasilkovna\Order\Repository::PACKETERY_ORDER_TABLE_NAME;
 
@@ -54,7 +53,6 @@ class VirtueMartModelZasilkovna extends VmModel
         $this->api_pass = isset($this->config['zasilkovna_api_pass']) ? $this->config['zasilkovna_api_pass'] : '';
         $this->api_key = isset($this->config['zasilkovna_api_pass']) ? substr($this->config['zasilkovna_api_pass'], 0, 16) : '';
         $this->_media_url = JURI::root(true) . "/media/com_zasilkovna/media/";
-        $this->_media_path = JPATH_SITE . DS . "media" . DS . "com_zasilkovna" . DS . "media" . DS;
 
         $this->carrierRepository = new \VirtueMartModelZasilkovna\Carrier\Repository();
         $this->carrierDownloader = new \VirtueMartModelZasilkovna\Carrier\Downloader($this->api_key);

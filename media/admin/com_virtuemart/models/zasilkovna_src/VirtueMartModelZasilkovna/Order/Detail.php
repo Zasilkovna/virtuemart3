@@ -23,11 +23,7 @@ class Detail
         $this->renderer = new \VirtueMartModelZasilkovna\Box\Renderer();
     }
 
-    /**
-     * @param Order $order
-     * @return string
-     */
-    public function renderToString(Order $order = null)
+    public function renderToString(?Order $order = null): string
     {
         if (!$order) {
             return '';
