@@ -588,7 +588,8 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      *
      * @param object $cart Cart object
      * @param integer $selected ID of the method selected
-     * @return boolean True on succes, false on failures, null when this plugin was not selected.
+     * @param array $htmlIn Shipment rows of all plugins; the method appends one array with its rows.
+     * @return bool True when the plugin added shipment rows, false when it has no row to show.
      *
      * @author Valerie Isaksen
      * @author Max Milbers
@@ -634,7 +635,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         $activeCheckout = $this->checkoutModuleDetector->getActiveCheckout();
         $shouldIncludeTailBlock = false;
 
-        foreach($this->methods as $key => $method) {
+        foreach($this->methods as $method) {
 
             $zasMethod = ShipmentMethod::fromRandom($method);
             $maxWeight = ($zasMethod->getGlobalMaxWeight() ?: VirtueMartModelZasilkovna::MAX_WEIGHT_DEFAULT);
@@ -668,16 +669,19 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
                 }
             }
 
-            $html[$key] = '';
-
             if($this->checkConditions($cart, $method, $cart->cartPrices)) {
                 $methodSalesPrice = $this->calculateSalesPrice($cart, $method, $cart->cartPrices);
                 $method->$method_name = $this->renderPluginName($method);
                 $baseHtml = $this->getPluginHtml($method, $selected, $methodSalesPrice);
 
+                if ($isHdCarrier) {
+                    $html[] = $baseHtml;
+                    continue;
+                }
+
                 $this->renderer->setTemplate($activeCheckout->getTemplate());
 
-                $widgetVendors = (!$isHdCarrier && $carrierId)
+                $widgetVendors = $carrierId
                     ? [self::createWidgetVendor($countryCode, null, $carrierId)]
                     : self::createWidgetVendorsParam(
                         $zasMethod,
@@ -698,11 +702,8 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
                     ]
                 );
 
-                $html[$key] = $isHdCarrier ? $baseHtml : $this->renderer->renderToString();
-
-                if (!$isHdCarrier) {
-                    $shouldIncludeTailBlock = true;
-                }
+                $html[] = $this->renderer->renderToString();
+                $shouldIncludeTailBlock = true;
             }
         }
 
@@ -712,7 +713,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
         if ($shouldIncludeTailBlock) {
             $tailBlockHtml = $this->getTailBlockHtml($activeCheckout, $langCode);
-            $html[$key] .= $tailBlockHtml;
+            $html[] = array_pop($html) . $tailBlockHtml;
             $activeCheckout->addTailBlockJs();
         }
 
