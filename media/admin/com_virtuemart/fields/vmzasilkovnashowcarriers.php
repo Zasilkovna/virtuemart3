@@ -1,10 +1,11 @@
 <?php
 
+use Joomla\CMS\Form\Field\HiddenField;
 use VirtueMartModelZasilkovna\ShipmentMethod;
 
 defined('_JEXEC') or die('Restricted access');
 
-class JFormFieldVmZasilkovnaShowCarriers extends JFormFieldHidden
+class JFormFieldVmZasilkovnaShowCarriers extends HiddenField
 {
 
     protected $type = 'ShowCarriers';

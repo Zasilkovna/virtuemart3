@@ -1,6 +1,9 @@
 <?php
 defined('_JEXEC') or die();
 
+use Joomla\CMS\Form\Field\ListField;
+use Joomla\CMS\HTML\HTMLHelper;
+
 /**
  *
  * @package VirtueMart
@@ -16,9 +19,7 @@ defined('_JEXEC') or die();
  * @version $Id: $
  */
 
-JFormHelper::loadFieldClass('list');
-
-class JFormFieldVmZasilkovnaCountries extends JFormFieldList {
+class JFormFieldVmZasilkovnaCountries extends ListField {
 
 	/**
 	 * Element name
@@ -39,7 +40,7 @@ class JFormFieldVmZasilkovnaCountries extends JFormFieldList {
         $countries = $countryModel->getCountries(TRUE, TRUE, FALSE);
 
         foreach ($countries as $country) {
-            $fields[] = JHtml::_('select.option', $country->virtuemart_country_id, $country->country_name);
+            $fields[] = HTMLHelper::_('select.option', $country->virtuemart_country_id, $country->country_name);
         }
 
         $fields = array_merge(parent::getOptions(), $fields);
