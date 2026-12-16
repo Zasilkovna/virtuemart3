@@ -12,6 +12,9 @@
 // Check to ensure this file is included in Joomla!
 defined('_JEXEC') or die('Restricted access');
 
+use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
+use Joomla\Database\DatabaseDriver;
 use VirtueMartModelZasilkovna\Label;
 
 /**
@@ -70,7 +73,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     {
         $errors = [];
         if (empty($packetIds)) {
-            $errors[] = JText::_('PLG_VMSHIPMENT_PACKETERY_NO_PACKET_TO_PRINT');
+            $errors[] = Text::_('PLG_VMSHIPMENT_PACKETERY_NO_PACKET_TO_PRINT');
 
             return $errors;
         }
@@ -78,7 +81,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         if ($fromOrderDetail === false) {
             $filteredPacketIds = $this->repository->getPacketaPickupPointPacketIdsByPacketIds($packetIds);
             if (empty($filteredPacketIds)) {
-                $errors[] = JText::_('PLG_VMSHIPMENT_PACKETERY_NO_PACKET_TO_PRINT');
+                $errors[] = Text::_('PLG_VMSHIPMENT_PACKETERY_NO_PACKET_TO_PRINT');
 
                 return $errors;
             }
@@ -93,7 +96,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
             $pdfContent = $soapClient->packetsLabelsPdf($apiPassword, $filteredPacketIds, $format->getValue(), $offset);
         } catch (SoapFault $e) {
             $faultIdentifier = $this->getFaultIdentifier($e);
-            $packetApiErrorTranslation = JText::_('PLG_VMSHIPMENT_PACKETERY_PACKETA_API');
+            $packetApiErrorTranslation = Text::_('PLG_VMSHIPMENT_PACKETERY_PACKETA_API');
             $errors[] = "{$packetApiErrorTranslation} {$e->faultstring}";
             if ($this->hasPacketIdsFault($faultIdentifier) && isset($e->detail->PacketIdsFault->ids->packetId)) {
                 if (is_array($e->detail->PacketIdsFault->ids->packetId)) {
@@ -122,14 +125,14 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     {
         $errors = [];
         if (empty($packetIds)) {
-            $errors[] = JText::_('PLG_VMSHIPMENT_PACKETERY_NO_PACKET_TO_PRINT');
+            $errors[] = Text::_('PLG_VMSHIPMENT_PACKETERY_NO_PACKET_TO_PRINT');
 
             return $errors;
         }
 
         $packetsWithCarrierNumbers = $this->repository->getExternalCarrierPacketsWithCarrierNumbers($packetIds);
         if (empty($packetsWithCarrierNumbers)) {
-            $errors[] = JText::_('PLG_VMSHIPMENT_PACKETERY_NO_PACKET_TO_PRINT');
+            $errors[] = Text::_('PLG_VMSHIPMENT_PACKETERY_NO_PACKET_TO_PRINT');
 
             return $errors;
         }
@@ -154,8 +157,8 @@ class VirtueMartModelZasilkovna_orders extends VmModel
                 $format->getValue()
             );
         } catch (SoapFault $soapFault) {
-            $errors[] = JText::_('PLG_VMSHIPMENT_PACKETERY_FAILED_TO_PREPARE_CARRIER_LABELS');
-            $errors[] = JText::_('PLG_VMSHIPMENT_PACKETERY_ERROR') . ": {$soapFault->faultstring}";
+            $errors[] = Text::_('PLG_VMSHIPMENT_PACKETERY_FAILED_TO_PREPARE_CARRIER_LABELS');
+            $errors[] = Text::_('PLG_VMSHIPMENT_PACKETERY_ERROR') . ": {$soapFault->faultstring}";
 
             return $errors;
         }
@@ -172,7 +175,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
 
     public function submitToZasilkovna($orders_id_arr) {
 
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $gw = new SoapClient(VirtueMartModelZasilkovna::PACKETA_WSDL);
         $zas_model = VmModel::getModel('zasilkovna');
 
@@ -184,7 +187,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         foreach($ordersForExport as $order) {
             try {
                 if($order['zasilkovna_packet_id'] != 0) {
-                    throw new Exception(JTEXT::_('PLG_VMSHIPMENT_PACKETERY_ALREADY_SUBMITTED'));
+                    throw new Exception(Text::_('PLG_VMSHIPMENT_PACKETERY_ALREADY_SUBMITTED'));
                 }
                 $attributes = array(
                     'number' => $order['order_number'],
@@ -266,7 +269,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     public function cancelOrderSubmitToZasilkovna($order_id) {
         // Guards a manual request without cancel_order_id; the UI link always sends it.
         if(!isset($order_id)) return false;
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $q = "UPDATE " . $this->zas_model->getDbTableName() . " SET `exported` = 0, `zasilkovna_packet_id` = 0, `carrier_number` = NULL, `consign_password` = NULL WHERE `virtuemart_order_id` = " . (int)$order_id . ";";
         $db->setQuery($q);
         $db->execute();
@@ -299,7 +302,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
             return;
         }
 
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $q = "UPDATE " . $this->zas_model->getDbTableName()
             . " SET `consign_password` = " . $db->quote($packetInfo->consignPassword)
             . " WHERE `order_number` = " . $db->quote($orderNumber);
@@ -309,7 +312,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
 
     private function setPrintLabelFlag($printedLabels) {
         if(count($printedLabels)) {
-            $db = JFactory::getDBO();
+            $db = Factory::getContainer()->get(DatabaseDriver::class);
 
             $escapedLabels = [];
             foreach ($printedLabels as $printedLabel) {
@@ -325,7 +328,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
 
     private function setExportedFlag($exportedOrders) {
         if(count($exportedOrders)) {
-            $db = JFactory::getDBO();
+            $db = Factory::getContainer()->get(DatabaseDriver::class);
 
             $escapedOrders = [];
             foreach ($exportedOrders as $exportedOrder) {
@@ -340,9 +343,9 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     }
 
     public function exportToCSV($orders_id_arr) {
-        $app = JFactory::getApplication();
+        $app = Factory::getApplication();
         if(sizeof($orders_id_arr) == 0) {
-            $app->enqueueMessage(JTEXT::_('PLG_VMSHIPMENT_PACKETERY_NO_PACKET_TO_CSV'), 'warning');
+            $app->enqueueMessage(Text::_('PLG_VMSHIPMENT_PACKETERY_NO_PACKET_TO_CSV'), 'warning');
 
             return;
         }
@@ -360,7 +363,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
         }
 
         if (!empty($unusableOrders)) {
-            $warningMesage = JText::_('PLG_VMSHIPMENT_PACKETERY_MISSING_BRANCH_CSV_EXPORT')
+            $warningMesage = Text::_('PLG_VMSHIPMENT_PACKETERY_MISSING_BRANCH_CSV_EXPORT')
                 . implode(',', $unusableOrders);
             $app->enqueueMessage($warningMesage, 'warning');
             return;
@@ -414,14 +417,14 @@ class VirtueMartModelZasilkovna_orders extends VmModel
      * @return float
      */
     public function getOrderTotal($orderNumber) {
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $db->setQuery('SELECT `order_total` FROM `#__virtuemart_orders` WHERE `order_number` = ' . $db->quote($orderNumber));
 
         return (float) $db->loadResult();
     }
 
     public function updateOrders($orders) {
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
 
         foreach($orders as $order) {
             $q = "UPDATE " . $this->zas_model->getDbTableName() . " SET ";
@@ -477,10 +480,10 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     }
 
     private function createConvertInstance() {
-        $this->_app = JFactory::getApplication();
+        $this->_app = Factory::getApplication();
         if(empty($vendorId)) $vendorId = 1;
 
-        $this->_db = JFactory::getDBO();
+        $this->_db = Factory::getContainer()->get(DatabaseDriver::class);
         $q = 'SELECT `vendor_currency` FROM `#__virtuemart_vendors` WHERE `virtuemart_vendor_id`="' . (int)$vendorId . '"';
         $this->_db->setQuery($q);
         $this->_vendorCurrency = $this->_db->loadResult();
@@ -508,7 +511,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
             return;
         }
 
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $orderNumbers = [];
         foreach ($orders_arr as $orderNumber) {
             $orderNumbers[] = $db->escape($orderNumber);
@@ -616,7 +619,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     }
 
     public function getOrdersListByShipment($shipment_id) {
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $db->setQuery("SELECT order_number FROM " . $this->zas_model->getDbTableName());
         $res = $db->loadResult();
         if(!$res) return array();
@@ -647,8 +650,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
             $where[] = ' o.virtuemart_shipmentmethod_id = ' . (int)$shipment_id;
         }
 
-        $app = JFactory::getApplication();
-        if ($order_status_code = (string)$app->input->get('order_status_code')) {
+        if ($order_status_code = (string)Factory::getApplication()->getInput()->get('order_status_code')) {
             $where[] = ' o.order_status = "' . $db->escape($order_status_code) . '" ';
         }
 
@@ -672,7 +674,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
      * @author Zasilkovna
      */
     private function getZasilkovnaOrdersListQuery() {
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
 
         return ' FROM #__virtuemart_orders as o
 			LEFT JOIN #__virtuemart_order_userinfos as u
@@ -691,7 +693,7 @@ class VirtueMartModelZasilkovna_orders extends VmModel
     public function updateOrderDetail(array $formData)
     {
         if ($this->repository->hasOrderPacketId((int)$formData['virtuemart_order_id'])) {
-            $this->errors[] = JText::_('PLG_VMSHIPMENT_PACKETERY_ALREADY_SUBMITTED');
+            $this->errors[] = Text::_('PLG_VMSHIPMENT_PACKETERY_ALREADY_SUBMITTED');
 
             return;
         }

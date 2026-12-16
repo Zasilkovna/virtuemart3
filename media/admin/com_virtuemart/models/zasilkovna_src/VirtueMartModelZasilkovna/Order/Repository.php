@@ -2,18 +2,21 @@
 
 namespace VirtueMartModelZasilkovna\Order;
 
+use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseDriver;
+
 class Repository
 {
     const PACKETERY_ORDER_TABLE_NAME = "#__virtuemart_shipment_plg_zasilkovna";
 
     /**
-     * @var \JDatabaseDriver
+     * @var DatabaseDriver
      */
     private $db;
 
     public function __construct()
     {
-        $this->db = \JFactory::getDbo();
+        $this->db = Factory::getContainer()->get(DatabaseDriver::class);
     }
 
     /**

@@ -16,6 +16,10 @@
  * @version $Id: config.php 6188 2012-06-29 09:38:30Z Milbo $
  */
 
+use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseDriver;
 use VirtueMartModelZasilkovna\FlashMessage;
 
 // Check to ensure this file is included in Joomla!
@@ -56,10 +60,10 @@ class VirtuemartControllerZasilkovna extends VmController
         $message = null;
 
         $model->updateCarriers();
-        $model->raiseErrors(JFactory::getApplication());
+        $model->raiseErrors(Factory::getApplication());
         
         if (empty($model->errors)) {
-            $message = new FlashMessage(JText::_('PLG_VMSHIPMENT_PACKETERY_CARRIERS_UPDATED'), FlashMessage::TYPE_MESSAGE);
+            $message = new FlashMessage(Text::_('PLG_VMSHIPMENT_PACKETERY_CARRIERS_UPDATED'), FlashMessage::TYPE_MESSAGE);
         }
 
         $this->setRedirectWithMessage($this->redirectPath, $message);
@@ -81,14 +85,14 @@ class VirtuemartControllerZasilkovna extends VmController
         $currentData = $model->loadConfig();
 
         if (strlen($data['zasilkovna_api_pass']) !== 32) {
-            $message = new FlashMessage(JText::_('PLG_VMSHIPMENT_PACKETERY_API_PASS_INVALID'), FlashMessage::TYPE_ERROR);
+            $message = new FlashMessage(Text::_('PLG_VMSHIPMENT_PACKETERY_API_PASS_INVALID'), FlashMessage::TYPE_ERROR);
         } else {
             $model->updateConfig(array_replace_recursive($currentData, $data));
         }
 
         $redir = 'index.php?option=com_virtuemart';
-        $app = JFactory::getApplication();
-        if ($app->input->getString('task') === 'apply') {
+        $app = Factory::getApplication();
+        if ($app->getInput()->getString('task') === 'apply') {
             $redir = $this->redirectPath;
         }
         $this->updateZasilkovnaOrders();
@@ -134,7 +138,7 @@ class VirtuemartControllerZasilkovna extends VmController
         if (!empty($postData['virtuemart_order_id'])) {
             $redirectPathToDetail = sprintf(
                 '%sindex.php?option=com_virtuemart&view=orders&task=edit&virtuemart_order_id=%s',
-                JUri::base(false),
+                Uri::base(false),
                 $postData['virtuemart_order_id']
             );
             $fromOrderDetail = true;
@@ -175,7 +179,7 @@ class VirtuemartControllerZasilkovna extends VmController
             );
         }
 
-        $app = JFactory::getApplication();
+        $app = Factory::getApplication();
         foreach ($result as $error) {
             $app->enqueueMessage($error, 'warning');
         }
@@ -191,7 +195,7 @@ class VirtuemartControllerZasilkovna extends VmController
         $this->zasOrdersModel->cancelOrderSubmitToZasilkovna($_GET['cancel_order_id']);
 
         // Create message content.
-        $message = new FlashMessage(JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_SUBMIT_CANCELED'), FlashMessage::TYPE_MESSAGE);
+        $message = new FlashMessage(Text::_('PLG_VMSHIPMENT_PACKETERY_ORDER_SUBMIT_CANCELED'), FlashMessage::TYPE_MESSAGE);
 
         $this->setRedirectWithMessage($this->redirectPath, $message);
     }
@@ -206,17 +210,17 @@ class VirtuemartControllerZasilkovna extends VmController
         $message = null;
 
         if (count($exportOrders) === 0) {
-            $message = new FlashMessage(JText::_('PLG_VMSHIPMENT_PACKETERY_NO_ORDERS_SELECTED'), FlashMessage::TYPE_ERROR);
+            $message = new FlashMessage(Text::_('PLG_VMSHIPMENT_PACKETERY_NO_ORDERS_SELECTED'), FlashMessage::TYPE_ERROR);
         } elseif (count($exportOrders) === count($exportedOrders)) {
-            $message = new FlashMessage(JText::_('PLG_VMSHIPMENT_PACKETERY_ALL_ORDERS_SUBMITTED'), FlashMessage::TYPE_MESSAGE);
+            $message = new FlashMessage(Text::_('PLG_VMSHIPMENT_PACKETERY_ALL_ORDERS_SUBMITTED'), FlashMessage::TYPE_MESSAGE);
         } else {
-            $app = JFactory::getApplication();
+            $app = Factory::getApplication();
             $app->enqueueMessage(
                 sprintf(
                     '%s: %s. %s: (%s):',
-                    JText::_('PLG_VMSHIPMENT_PACKETERY_SUBMITTED_ORDERS'),
+                    Text::_('PLG_VMSHIPMENT_PACKETERY_SUBMITTED_ORDERS'),
                     count($exportedOrders),
-                    JText::_('PLG_VMSHIPMENT_PACKETERY_NOT_SUBMITTED_ORDERS'),
+                    Text::_('PLG_VMSHIPMENT_PACKETERY_NOT_SUBMITTED_ORDERS'),
                     count($failedOrders)
                 ),
                 'warning'
@@ -236,7 +240,7 @@ class VirtuemartControllerZasilkovna extends VmController
      */
     public function remove()
     {
-        $message = new FlashMessage(JText::_('COM_VIRTUEMART_ERROR_CONFIGS_COULD_NOT_BE_DELETED'), FlashMessage::TYPE_MESSAGE);
+        $message = new FlashMessage(Text::_('COM_VIRTUEMART_ERROR_CONFIGS_COULD_NOT_BE_DELETED'), FlashMessage::TYPE_MESSAGE);
         $this->setRedirectWithMessage($this->redirectPath, $message);
     }
 
@@ -263,12 +267,12 @@ class VirtuemartControllerZasilkovna extends VmController
         $message = null;
         $redirectPath = sprintf(
             '%sindex.php?option=com_virtuemart&view=orders&task=edit&virtuemart_order_id=%s',
-            JUri::base(false),
+            Uri::base(false),
             $formData['virtuemart_order_id']
         );
 
         $validationReport = $this->orderDetail->validateFormData($formData);
-        $app = JFactory::getApplication();
+        $app = Factory::getApplication();
         if (!$validationReport->isValid()) {
             foreach ($validationReport->getErrors() as $error) {
                 $app->enqueueMessage($error, 'warning');
@@ -281,7 +285,7 @@ class VirtuemartControllerZasilkovna extends VmController
         $this->zasOrdersModel->updateOrderDetail($formData);
 
         if (empty($zasOrdersModel->errors)) {
-            $message = new FlashMessage(JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_DETAILS_UPDATED'),
+            $message = new FlashMessage(Text::_('PLG_VMSHIPMENT_PACKETERY_ORDER_DETAILS_UPDATED'),
                 FlashMessage::TYPE_MESSAGE);
         } else {
             foreach ($zasOrdersModel->errors as $error) {
@@ -320,7 +324,7 @@ class VirtuemartControllerZasilkovna extends VmController
 
     private function isPluginEnabled()
     {
-        $db = JFactory::getDbo();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $query = $db->getQuery(true)
             ->select('enabled')
             ->from('#__extensions')
@@ -336,7 +340,7 @@ class VirtuemartControllerZasilkovna extends VmController
         if (!$this->isPluginEnabled()) {
             $extensionManagerUrl = 'index.php?option=com_installer&view=manage&filter[search]=zasilkovna';
             $messageText = sprintf(
-                JText::_('PLG_VMSHIPMENT_PACKETERY_PLUGIN_DISABLED'),
+                Text::_('PLG_VMSHIPMENT_PACKETERY_PLUGIN_DISABLED'),
                 '<a href="' . $extensionManagerUrl . '">',
                 '</a>'
             );
@@ -359,7 +363,7 @@ class VirtuemartControllerZasilkovna extends VmController
         $vmOrderId = isset($getParams['virtuemart_order_id']) ? (int) $getParams['virtuemart_order_id'] : null;
 
         if (!$vmOrderId) {
-            $message = new FlashMessage(JText::_('PLG_VMSHIPMENT_PACKETERY_INVALID_ORDER_ID'), FlashMessage::TYPE_WARNING);
+            $message = new FlashMessage(Text::_('PLG_VMSHIPMENT_PACKETERY_INVALID_ORDER_ID'), FlashMessage::TYPE_WARNING);
             $this->setRedirectWithMessage($this->redirectPath, $message);
             return;
         }
@@ -369,7 +373,7 @@ class VirtuemartControllerZasilkovna extends VmController
             $order =  $orderRepository->getOrderByVmOrderId($vmOrderId);
         } catch (\InvalidArgumentException $e) {
             $message = new FlashMessage(
-                sprintf(JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_NOT_FOUND'), $getParams['virtuemart_order_id']),
+                sprintf(Text::_('PLG_VMSHIPMENT_PACKETERY_ORDER_NOT_FOUND'), $getParams['virtuemart_order_id']),
                 FlashMessage::TYPE_WARNING
             );
             $this->setRedirectWithMessage($this->redirectPath, $message);
@@ -381,14 +385,14 @@ class VirtuemartControllerZasilkovna extends VmController
         $failedOrders = $result['failed'];
 
         if (!empty($failedOrders)) {
-            $messageText = JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_SUBMIT_FAILED') . '<br>' . $failedOrders[0]['message'];
+            $messageText = Text::_('PLG_VMSHIPMENT_PACKETERY_ORDER_SUBMIT_FAILED') . '<br>' . $failedOrders[0]['message'];
             $message = new FlashMessage($messageText, FlashMessage::TYPE_WARNING);
         } else {
-            $message = new FlashMessage(JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_SUBMIT_SUCCESS'), FlashMessage::TYPE_MESSAGE);
+            $message = new FlashMessage(Text::_('PLG_VMSHIPMENT_PACKETERY_ORDER_SUBMIT_SUCCESS'), FlashMessage::TYPE_MESSAGE);
         }
         $redirectPath = sprintf(
             '%sindex.php?option=com_virtuemart&view=orders&task=edit&virtuemart_order_id=%s',
-            JUri::base(false),
+            Uri::base(false),
             $vmOrderId
         );
 

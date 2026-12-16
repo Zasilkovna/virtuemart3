@@ -2,8 +2,9 @@
 
 namespace VirtueMartModelZasilkovna\Order;
 
-use JFactory;
-use JUri;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Uri\Uri;
 use VirtueMartModelZasilkovna\Label\Format;
 
 /**
@@ -47,10 +48,10 @@ class Detail
             $this->renderer->setTemplate(self::TEMPLATES_DIR . DS . 'order_detail_form.php');
             $detailFormHtml = $this->renderer->renderToString();
         }
-        $document = JFactory::getDocument();
+        $document = Factory::getApplication()->getDocument();
         $document->addScript(
             sprintf('%smedia/com_zasilkovna/media/js/order-detail.js?v=%s',
-                JUri::root(),
+                Uri::root(),
                 filemtime(JPATH_ROOT . '/media/com_zasilkovna/media/js/order-detail.js')
             )
         );
@@ -82,7 +83,7 @@ class Detail
 
         $validationReport = new DetailFormValidationReport();
         if (count($errors) > 0) {
-            $validationReport->addError('<strong>' . \JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_DETAIL_FORM_GENERAL_ERROR') . '</strong>');
+            $validationReport->addError('<strong>' . Text::_('PLG_VMSHIPMENT_PACKETERY_ORDER_DETAIL_FORM_GENERAL_ERROR') . '</strong>');
         }
 
         foreach ($errors as $error) {
@@ -97,9 +98,9 @@ class Detail
         foreach ($fields as $field => $translationKey) {
             if (!isset($formData[$field]) || !is_numeric($formData[$field])) {
                 $errors[] =
-                \JText::sprintf(
+                Text::sprintf(
                     'PLG_VMSHIPMENT_PACKETERY_ORDER_DETAIL_FORM_ERROR_FIELD_REQUIRED',
-                    \JText::_($translationKey)
+                    Text::_($translationKey)
                 );
             }
         }
@@ -110,9 +111,9 @@ class Detail
         foreach ($fields as $field => $translationKey) {
             if (isset($formData[$field]) && $formData[$field] <= 0) {
                 $errors[] =
-                \JText::sprintf(
+                Text::sprintf(
                     'PLG_VMSHIPMENT_PACKETERY_ORDER_DETAIL_FORM_ERROR_MIN_VALUE',
-                    \JText::_($translationKey)
+                    Text::_($translationKey)
                 );
             }
         }

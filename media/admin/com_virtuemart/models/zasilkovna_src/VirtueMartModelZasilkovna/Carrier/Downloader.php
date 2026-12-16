@@ -2,7 +2,6 @@
 
 namespace VirtueMartModelZasilkovna\Carrier;
 
-use JText;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
@@ -67,7 +66,7 @@ class Downloader
     private function fetch(string $url)
     {
         if (!ini_get('allow_url_fopen')) {
-            throw new DownloadException(JText::_('PLG_VMSHIPMENT_PACKETERY_CARRIER_DOWNLOADER_URLFOPEN_ERROR'));
+            throw new DownloadException(Text::_('PLG_VMSHIPMENT_PACKETERY_CARRIER_DOWNLOADER_URLFOPEN_ERROR'));
         }
 
         $context = null;
@@ -129,7 +128,7 @@ class Downloader
     private function downloadJson(string $language): string
     {
         if (!$this->apiKey) {
-            throw new DownloadException(JText::_('PLG_VMSHIPMENT_PACKETERY_API_KEY_NOT_SET'));
+            throw new DownloadException(Text::_('PLG_VMSHIPMENT_PACKETERY_API_KEY_NOT_SET'));
         }
 
         $url = sprintf(self::API_URL, $this->apiKey, $language);

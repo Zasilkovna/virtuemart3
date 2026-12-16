@@ -7,14 +7,17 @@
 
 defined('_JEXEC') or die;
 
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
+
 $adultContentChecked = $order->getAdultContent() ? 'checked' : '';
-$token = \JHtml::_('form.token');
+$token = HTMLHelper::_('form.token');
 
 ?>
 <div class="w-100 mt-2">
     <a id="showPacketeryUpdateOrderDetail" class="btn btn-small uk-button uk-button-small uk-button-default md-bg-white" href="#">
         <span class="vmicon vmicon-16-editadd"></span>
-        <?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_EDIT_PACKET_DETAIL'); ?>
+        <?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_EDIT_PACKET_DETAIL'); ?>
     </a>
 </div>
 <div id="packeteryUpdateOrderDetail" class="vm-absolute">
@@ -28,66 +31,66 @@ $token = \JHtml::_('form.token');
                     <thead>
                         <tr>
                             <th colspan="2">
-                                <?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_EDIT_DETAIL'); ?>
+                                <?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_EDIT_DETAIL'); ?>
                             </th>
                         </tr>
                     </thead>
                     <tr>
-                        <th class="key va-middle"><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_WEIGHT'); ?></th>
+                        <th class="key va-middle"><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_WEIGHT'); ?></th>
                         <td ><input type="number" step="0.1" name="weight" value="<?php echo htmlentities($order->getWeight()); ?>"> kg</td>
                     </tr>
                     <tr>
-                        <th class="key va-middle"><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_COD'); ?></th>
+                        <th class="key va-middle"><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_COD'); ?></th>
                         <td>
                             <input type="number" step="0.01" name="packet_cod" value="<?php echo htmlentities($order->getPacketCod()); ?>">
                             <?php echo htmlentities($order->getBranchCurrency()); ?>
                         </td>
                     </tr>
                     <tr>
-                        <th class="key va-middle"><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_PACKET_PRICE'); ?></th>
+                        <th class="key va-middle"><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_PACKET_PRICE'); ?></th>
                         <td>
                             <input type="number" step="0.01" name="zasilkovna_packet_price" value="<?php echo htmlentities($order->getZasilkovnaPacketPrice()); ?>">
                             <?php echo htmlentities($order->getBranchCurrency()); ?>
                         </td>
                     </tr>
                     <tr>
-                        <th class="key va-middle"><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_DIMENSIONS_LENGTH'); ?></th>
+                        <th class="key va-middle"><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_DIMENSIONS_LENGTH'); ?></th>
                         <td>
                             <input type="number" step="1" min="0" name="length" value="<?php echo htmlentities($order->getLength()); ?>">
-                            <?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_UNIT_MM'); ?>
+                            <?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_UNIT_MM'); ?>
                         </td>
                     </tr>
                     <tr>
-                        <th class="key va-middle"><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_DIMENSIONS_WIDTH'); ?></th>
+                        <th class="key va-middle"><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_DIMENSIONS_WIDTH'); ?></th>
                         <td>
                             <input type="number" step="1" min="0" name="width" value="<?php echo htmlentities($order->getWidth()); ?>">
-                            <?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_UNIT_MM'); ?>
+                            <?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_UNIT_MM'); ?>
                         </td>
                     </tr>
                     <tr>
-                        <th class="key va-middle"><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_DIMENSIONS_HEIGHT'); ?></th>
+                        <th class="key va-middle"><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_DIMENSIONS_HEIGHT'); ?></th>
                         <td>
                             <input type="number" step="1" min="0" name="height" value="<?php echo htmlentities($order->getHeight()); ?>">
-                            <?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_UNIT_MM'); ?>
+                            <?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_UNIT_MM'); ?>
                         </td>
                     </tr>
                     <tr>
-                        <th class="key va-middle"><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_ADULT_CONTENT'); ?></th>
+                        <th class="key va-middle"><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_ADULT_CONTENT'); ?></th>
                         <td><input type="checkbox" name="adult_content" <?php echo $adultContentChecked; ?>></td>
                     </tr>
                     <tr>
                         <td colspan="2">
-                            <a href="#" title="<?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_SAVE'); ?>"
+                            <a href="#" title="<?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_SAVE'); ?>"
                                onclick="savePacketeryUpdateOrderDetail(event);"
                                class="btn btn-small uk-button uk-button-small uk-button-default md-bg-white">
                                 <span class="icon-nofloat vmicon vmicon-16-save"></span>
-                                &nbsp;<?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_SAVE'); ?>
+                                &nbsp;<?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_SAVE'); ?>
                             </a>
-                            <a href="#" title="<?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_CANCEL'); ?>"
+                            <a href="#" title="<?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_CANCEL'); ?>"
                                onclick="cancelPacketeryUpdateOrderDetail(event);"
                                class="btn btn-small uk-button uk-button-small uk-button-default md-bg-white">
                                 <span class="icon-nofloat vmicon vmicon-16-remove"></span>
-                                &nbsp;<?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_CANCEL'); ?>
+                                &nbsp;<?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_CANCEL'); ?>
                             </a>
                         </td>
                     <tr>

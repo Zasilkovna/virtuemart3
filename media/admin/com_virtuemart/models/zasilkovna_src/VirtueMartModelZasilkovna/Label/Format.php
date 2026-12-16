@@ -2,8 +2,8 @@
 
 namespace VirtueMartModelZasilkovna\Label;
 
-use JHtml;
-use JText;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
 
 class Format
 {
@@ -93,11 +93,11 @@ class Format
             if ($type !== '' && $option['type'] !== $type) {
                 continue;
             }
-            $options[] = JHtml::_('select.option', $option['value'], JText::_($option['label']));
+            $options[] = HTMLHelper::_('select.option', $option['value'], Text::_($option['label']));
         }
 
         $attributes = 'size="10" class="packetery-label-format-select"';
 
-        return JHtml::_('select.genericlist', $options, 'print_type', $attributes, 'value', 'text', $selected, 'print_type');
+        return HTMLHelper::_('select.genericlist', $options, 'print_type', $attributes, 'value', 'text', $selected, 'print_type');
     }
 }

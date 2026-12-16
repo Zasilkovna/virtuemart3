@@ -2,6 +2,7 @@
 
 namespace VirtueMartModelZasilkovna;
 
+use Joomla\CMS\Factory;
 use VirtueMartModelZasilkovna\Carrier\VendorGroups;
 
 class ShipmentMethod
@@ -336,7 +337,7 @@ class ShipmentMethod
     public static function getShipmentMethodIdFromGet()
     {
         $shipmentMethodId = null;
-        $input = \JFactory::getApplication()->input;
+        $input = Factory::getApplication()->getInput();
 
         $shipmentIdArray = $input->get('cid', null, 'array');
         if ($shipmentIdArray && count($shipmentIdArray) === 1) {
