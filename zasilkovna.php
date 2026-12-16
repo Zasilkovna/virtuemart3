@@ -1,6 +1,7 @@
 <?php
 
 use Joomla\CMS\Factory;
+use Joomla\CMS\Form\FormFactoryInterface;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Toolbar\Button\LinkButton;
 use VirtueMartModelZasilkovna\CheckoutModules\AssetLoader;
@@ -1120,11 +1121,13 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     {
         $path = JPATH_ROOT . '/plugins/vmshipment/zasilkovna/zasilkovna.xml';
         $xpath = '//vmconfig';
-        $xml = simplexml_load_string(file_get_contents($path));
-        $formXml = $xml->xpath($xpath);
-        $formString = $formXml[0]->asXML();
+        $form = Factory::getContainer()->get(FormFactoryInterface::class)->createForm('zasilkovnaForm');
+        // The fields are inside <vmconfig>. Without the xpath, the min value check does not run.
+        if (!$form->loadFile($path, false, $xpath)) {
+            throw new \RuntimeException('Packeta shipment method form could not be loaded');
+        }
 
-        return JForm::getInstance('zasilkovnaForm', $formString);
+        return $form;
     }
 
 }
