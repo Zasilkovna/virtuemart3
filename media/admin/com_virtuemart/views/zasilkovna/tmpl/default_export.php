@@ -1,5 +1,8 @@
 <?php
 
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Router\Route;
 use VirtueMartModelZasilkovna\Label\Format;
 
 defined('_JEXEC') or die('Restricted access'); ?>
@@ -10,8 +13,8 @@ defined('_JEXEC') or die('Restricted access'); ?>
             <table>
                 <tr>
                     <td align="left" width="100%">
-                        <?php echo JText::_('COM_VIRTUEMART_ORDERSTATUS') . ': ' . $this->lists['state_list']; ?>
-                        <?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_EXPORT_STATUS') . ': ' . $this->shipmentSelect; ?>
+                        <?php echo Text::_('COM_VIRTUEMART_ORDERSTATUS') . ': ' . $this->lists['state_list']; ?>
+                        <?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_EXPORT_STATUS') . ': ' . $this->shipmentSelect; ?>
                     </td>
                 </tr>
             </table>
@@ -20,23 +23,23 @@ defined('_JEXEC') or die('Restricted access'); ?>
     <table class="zasilkovna uk-table uk-table-small uk-table-striped uk-table-responsive">
         <thead>
         <tr>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_SUBMIT'); ?><br><input type="checkbox" id="cbExport" value="" onclick="zasilkovnaCheckAll(this);" /></th>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_NUMBER'); ?></th>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_CREATED_ON'); ?></th>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_ORDER_STATUS'); ?></th>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_PRINT_LABELS'); ?><br><input type="checkbox" id="cbPrint" value="" onclick="zasilkovnaCheckAll(this);" /></th>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_NAME_EMAIL'); ?></th>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_PACKET_PRICE'); ?></th>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_COD'); ?></th>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_WEIGHT'); ?></th>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_TRACKING_NO'); ?></th>
+            <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_SUBMIT'); ?><br><input type="checkbox" id="cbExport" value="" onclick="zasilkovnaCheckAll(this);" /></th>
+            <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_ORDER_NUMBER'); ?></th>
+            <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_CREATED_ON'); ?></th>
+            <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_ORDER_STATUS'); ?></th>
+            <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_PRINT_LABELS'); ?><br><input type="checkbox" id="cbPrint" value="" onclick="zasilkovnaCheckAll(this);" /></th>
+            <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_NAME_EMAIL'); ?></th>
+            <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_PACKET_PRICE'); ?></th>
+            <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_COD'); ?></th>
+            <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_WEIGHT'); ?></th>
+            <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_TRACKING_NO'); ?></th>
             <?php if ($this->showConsignPassword) { ?>
-                <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_CONSIGNMENT_CODE'); ?></th>
+                <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_CONSIGNMENT_CODE'); ?></th>
             <?php } ?>
             <!-- for cancel button -->
             <th></th>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_PICKUP_POINT_OR_CARRIER'); ?></th>
-            <th><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_PAYMENT_METHOD'); ?></th>
+            <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_PICKUP_POINT_OR_CARRIER'); ?></th>
+            <th><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_PAYMENT_METHOD'); ?></th>
         </tr>
         </thead>
         <tbody>
@@ -54,7 +57,7 @@ defined('_JEXEC') or die('Restricted access'); ?>
             $checkBox = '<input type="checkbox" class="js-cbExport" name="exportOrders[]" value="' . htmlentities($order->order_number) . '" onclick="Joomla.isChecked(this.checked);" title="Checkbox for row ' . ($key + 1) . '" ' . ($order->exported || !$existBranchOrCarrier ? '' : 'checked') . ' ' .$disabledExport . ' >';
             $class = ($existBranchOrCarrier ? "row" . $key % 2 : "error");
             if (!$existBranchOrCarrier) {
-                $warningMesage = JText::_('PLG_VMSHIPMENT_PACKETERY_MISSING_BRANCH_ORDER');
+                $warningMesage = Text::_('PLG_VMSHIPMENT_PACKETERY_MISSING_BRANCH_ORDER');
                 \Joomla\CMS\Factory::getApplication()->enqueueMessage($warningMesage, 'warning');
             }
             ?>
@@ -69,7 +72,7 @@ defined('_JEXEC') or die('Restricted access'); ?>
 
                 <!-- Order id -->
                 <td><?php $link = 'index.php?option=com_virtuemart&view=orders&task=edit&virtuemart_order_id=' . htmlentities($order->virtuemart_order_id);
-                    echo JHTML::_('link', JRoute::_($link), htmlentities($order->order_number), array('target' => '_blank', 'title' => JText::_('COM_VIRTUEMART_ORDER_EDIT_ORDER_NUMBER') . ' ' . htmlentities($order->order_number))); ?>
+                    echo HTMLHelper::_('link', Route::_($link), htmlentities($order->order_number), array('target' => '_blank', 'title' => Text::_('COM_VIRTUEMART_ORDER_EDIT_ORDER_NUMBER') . ' ' . htmlentities($order->order_number))); ?>
                 </td>
                 <!-- Order date -->
                 <td><?php echo vmJsApi::date(htmlentities($order->created_on), 'LC4', true); ?></td>
@@ -157,7 +160,7 @@ defined('_JEXEC') or die('Restricted access'); ?>
                 <?php
                 $link = 'index.php?option=com_virtuemart&view=zasilkovna&task=cancelOrderSubmitToZasilkovna&cancel_order_id=' . htmlentities($order->virtuemart_order_id);
                 ?>
-                <td><?php if($disabled) { ?><a href="<?php echo JRoute::_($link); ?>" title="<?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_CANCEL_ORDER_SUBMIT_BUTTON'); ?>" ><img width="16" height="16" src="<?php echo htmlentities($this->media_url); ?>/img/cancel-icon.png"></a><?php } ?></td>
+                <td><?php if($disabled) { ?><a href="<?php echo Route::_($link); ?>" title="<?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_CANCEL_ORDER_SUBMIT_BUTTON'); ?>" ><img width="16" height="16" src="<?php echo htmlentities($this->media_url); ?>/img/cancel-icon.png"></a><?php } ?></td>
                 <!-- branch id -->
                 <td>
                     <?php echo htmlentities($order->name_street); ?>
@@ -178,14 +181,14 @@ defined('_JEXEC') or die('Restricted access'); ?>
         </tr>
         </tfoot>
     </table>
-    <h3><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_LABELS_PRINT') ?></h3>
+    <h3><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_LABELS_PRINT') ?></h3>
     <p>
-        <label for="print_type"><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_LABELS_PRINT_TYPE') ?>: </label>
+        <label for="print_type"><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_LABELS_PRINT_TYPE') ?>: </label>
         <?php echo Format::getLabelFormatSelectHtml(Format::DEFAULT_LABEL_FORMAT); ?>
         <br>
-        <label for="label_first_page_skip"><?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_LABELS_PRINT_OFFSET') ?>: </label>
+        <label for="label_first_page_skip"><?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_LABELS_PRINT_OFFSET') ?>: </label>
         <input type="text" id="label_first_page_skip" style="width: 30px; font-size: 9px; " name="label_first_page_skip" value="0">
-        <?php echo JText::_('PLG_VMSHIPMENT_PACKETERY_FIELDS') ?>
+        <?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_FIELDS') ?>
     </p>
 
     <!-- Hidden Fields -->

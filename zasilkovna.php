@@ -1,8 +1,13 @@
 <?php
 
 use Joomla\CMS\Factory;
+use Joomla\CMS\Form\FormFactoryInterface;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Response\JsonResponse;
+use Joomla\CMS\Router\Route;
 use Joomla\CMS\Toolbar\Button\LinkButton;
+use Joomla\CMS\Uri\Uri;
+use VirtueMartModelZasilkovna\AdminToolbar;
 use VirtueMartModelZasilkovna\CheckoutModules\AssetLoader;
 use VirtueMartModelZasilkovna\ShipmentMethod;
 use VirtueMartModelZasilkovna\Carrier\VendorGroups;
@@ -64,7 +69,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         self::addVarsToPushCore($varsToPush,0);
         $this->setConfigParameterable($this->_configTableFieldName, $varsToPush);
         $this->model = VmModel::getModel('zasilkovna');
-        $session = JFactory::getSession();
+        $session = Factory::getApplication()->getSession();
         $this->checkoutModuleDetector = new \VirtueMartModelZasilkovna\CheckoutModuleDetector();
         $this->shipmentMethodStorage = new \VirtueMartModelZasilkovna\ShipmentMethodStorage($session);
         $this->shipmentMethodValidator = new \VirtueMartModelZasilkovna\ShipmentMethodValidator();
@@ -81,9 +86,9 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      */
     public function plgVmOnSelfCallFE($type, $name, &$render) {
         /** @var \Joomla\CMS\Application\CMSApplication $app */
-        $app = JFactory::getApplication();
+        $app = Factory::getApplication();
 
-        $input = $app->input;
+        $input = $app->getInput();
         $task = $input->get('task', 'none', 'string');
 
         $method = 'handle' . ucfirst($task);
@@ -93,33 +98,32 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     }
 
     /**
-     * @return \JResponseJson
+     * @return JsonResponse
      */
     public function handleSaveSelectedPoint() {
-        $app = JFactory::getApplication();
-        $branchId = $app->input->getInt('branch_id');
+        $input = Factory::getApplication()->getInput();
+        $branchId = $input->getInt('branch_id');
         if ($branchId) {
-            $methodId = $app->input->getInt('shipment_id', 0);
+            $methodId = $input->getInt('shipment_id', 0);
             $this->shipmentMethodStorage->set($methodId, 'branch_id', $branchId);
-            $this->shipmentMethodStorage->set($methodId, 'branch_name_street', $app->input->getString('branch_name_street', ''));
-            $this->shipmentMethodStorage->set($methodId, 'branch_country', $app->input->getString('branch_country', ''));
-            $this->shipmentMethodStorage->set($methodId, 'branch_carrier_id', $app->input->getString('branch_carrier_id', ''));
-            $this->shipmentMethodStorage->set($methodId, 'branch_carrier_pickup_point', $app->input->getString('branch_carrier_pickup_point', ''));
+            $this->shipmentMethodStorage->set($methodId, 'branch_name_street', $input->getString('branch_name_street', ''));
+            $this->shipmentMethodStorage->set($methodId, 'branch_country', $input->getString('branch_country', ''));
+            $this->shipmentMethodStorage->set($methodId, 'branch_carrier_id', $input->getString('branch_carrier_id', ''));
+            $this->shipmentMethodStorage->set($methodId, 'branch_carrier_pickup_point', $input->getString('branch_carrier_pickup_point', ''));
         }
 
         $response = (object)[
             'status' => 'ok',
         ];
 
-        return new JResponseJson($response);
+        return new JsonResponse($response);
     }
 
     /**
      * Updates carriers.
      */
     public function handleUpdateCarriers() {
-        $app = JFactory::getApplication();
-        $token = $app->input->getString('token', '');
+        $token = Factory::getApplication()->getInput()->getString('token', '');
         $expectedToken = $this->model->getConfig('cron_token');
 
         if ($token !== $expectedToken) {
@@ -136,7 +140,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         }
 
         if (empty($model->errors)) {
-            echo JText::_('PLG_VMSHIPMENT_PACKETERY_CARRIERS_UPDATED');
+            echo Text::_('PLG_VMSHIPMENT_PACKETERY_CARRIERS_UPDATED');
             echo '<br>';
         }
 
@@ -622,7 +626,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             }
         }
 
-        $lang = JFactory::getLanguage();
+        $lang = Factory::getApplication()->getLanguage();
         $langCode = substr($lang->getTag(), 0, strpos($lang->getTag(), '-'));
 
         $html = array();
@@ -691,9 +695,9 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
                 $this->renderer->setVariables(
                     [
-                        'selectPoint' => \JText::_('PLG_VMSHIPMENT_PACKETERY_WIDGET_SELECT_POINT'),
-                        'selectedPoint' => \JText::_('PLG_VMSHIPMENT_PACKETERY_WIDGET_SELECTED_POINT'),
-                        'enterAddress' => \JText::_('PLG_VMSHIPMENT_PACKETERY_WIDGET_ENTER_ADDRESS'),
+                        'selectPoint' => Text::_('PLG_VMSHIPMENT_PACKETERY_WIDGET_SELECT_POINT'),
+                        'selectedPoint' => Text::_('PLG_VMSHIPMENT_PACKETERY_WIDGET_SELECTED_POINT'),
+                        'enterAddress' => Text::_('PLG_VMSHIPMENT_PACKETERY_WIDGET_ENTER_ADDRESS'),
                         'widgetVendors' => json_encode($widgetVendors),
                         'baseHtml' => $baseHtml,
                         'isCountrySelected' => !empty($address['virtuemart_country_id']),
@@ -787,7 +791,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             'type' => 'vmshipment',
             'name' => VirtueMartModelZasilkovna::PLG_NAME,
         ];
-        return Juri::base(true) . '/index.php?' . http_build_query($params);
+        return Uri::base(true) . '/index.php?' . http_build_query($params);
     }
 
     /**
@@ -844,10 +848,10 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         if(!($this->selectedThisByMethodId($virtuemart_shipmentmethod_id))) {
             return NULL;
         }
-        $document = JFactory::getDocument();
+        $document = Factory::getApplication()->getDocument();
         $document->addStyleSheet(
             sprintf('%smedia/com_zasilkovna/media/css/admin.css?v=%s',
-                JUri::root(),
+                Uri::root(),
                 filemtime(JPATH_ROOT . '/media/com_zasilkovna/media/css/admin.css')
             ));
 
@@ -936,7 +940,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
             // clones can contain invalid data from previous releases
             $data['published'] = '0'; // user must configure the method
-            vmWarn(JText::_('PLG_VMSHIPMENT_PACKETERY_SHIPPING_WARNING'));
+            vmWarn(Text::_('PLG_VMSHIPMENT_PACKETERY_SHIPPING_WARNING'));
             return;
         }
 
@@ -950,7 +954,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         if (!$form->validate($formData)) {
             $errors = $form->getErrors();
             foreach ($errors as $error) {
-                JFactory::getApplication()->enqueueMessage($error->getMessage(), 'error');
+                Factory::getApplication()->enqueueMessage($error->getMessage(), 'error');
             }
         }
 
@@ -968,14 +972,14 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         if ($report->isValid() === false || $form->getErrors() !== []) {
             foreach ($report->getErrors() as $error) {
                 if (count($error->params) > 0) {
-                    vmError(JText::sprintf($error->translationCode, ...$error->params));
+                    vmError(Text::sprintf($error->translationCode, ...$error->params));
                 } else {
-                    vmError(JText::_($error->translationCode));
+                    vmError(Text::_($error->translationCode));
                 }
             }
 
-            $app = JFactory::getApplication();
-            $app->redirect(JRoute::_('index.php?option=com_virtuemart&view=shipmentmethod&task=edit&cid[]=' . $data['virtuemart_shipmentmethod_id'], false)); // calls exit
+            $app = Factory::getApplication();
+            $app->redirect(Route::_('index.php?option=com_virtuemart&view=shipmentmethod&task=edit&cid[]=' . $data['virtuemart_shipmentmethod_id'], false)); // calls exit
         } else {
             $resortedClone = $method->getResortedClone();
             $data = $resortedClone->toArray();
@@ -990,9 +994,9 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      */
     function plgVmDeclarePluginParamsShipmentVM3(&$data)
     {
-        $document = JFactory::getDocument();
-        $document->addStyleSheet(JUri::root() . 'media/com_zasilkovna/media/css/shipping-method.css?v=' . filemtime(PACKETERY_MEDIA_DIR . '/css/shipping-method.css'));
-        $document->addScript(JUri::root() . 'media/com_zasilkovna/media/js/shipping-method.js?v=' . filemtime(PACKETERY_MEDIA_DIR . '/js/shipping-method.js'));
+        $document = Factory::getApplication()->getDocument();
+        $document->addStyleSheet(Uri::root() . 'media/com_zasilkovna/media/css/shipping-method.css?v=' . filemtime(PACKETERY_MEDIA_DIR . '/css/shipping-method.css'));
+        $document->addScript(Uri::root() . 'media/com_zasilkovna/media/js/shipping-method.js?v=' . filemtime(PACKETERY_MEDIA_DIR . '/js/shipping-method.js'));
 
         return $this->declarePluginParams('shipment', $data);
     }
@@ -1044,11 +1048,11 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
     private function addPacketaToolbarButtons(\VirtueMartModelZasilkovna\Order\Order $order)
     {
-        $toolbar = JToolbar::getInstance('toolbar');
+        $toolbar = AdminToolbar::get();
         if ($order->hasPacketId()) {
             $button = new LinkButton(
                 'packetaPrintLabel',
-                JText::_('PLG_VMSHIPMENT_PACKETERY_PRINT_LABEL'),
+                Text::_('PLG_VMSHIPMENT_PACKETERY_PRINT_LABEL'),
                 [
                     'icon' => 'icon-printer',
                     'class' => 'btn btn-small',
@@ -1059,7 +1063,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
             $submitUrl = 'index.php?option=com_virtuemart&view=zasilkovna&task=submitPacket&virtuemart_order_id=' . $order->getVirtuemartOrderId();
             $button = new LinkButton(
                 'packetaSubmitPacket',
-                JText::_('PLG_VMSHIPMENT_PACKETERY_SUBMIT_TO_PACKETA'),
+                Text::_('PLG_VMSHIPMENT_PACKETERY_SUBMIT_TO_PACKETA'),
                 [
                     'icon' => 'icon-envelope',
                     'class' => 'btn btn-small',
@@ -1087,7 +1091,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
      */
     public function plgVmOnUpdateOrderPayment(&$data, $old_order_status, $inputOrder)
     {
-        $app = JFactory::getApplication();
+        $app = Factory::getApplication();
 
         // shipping method isn't Packeta or request is not from backend
         if (!($this->selectedThisByMethodId($data->virtuemart_shipmentmethod_id)) || !$app->isClient('administrator')) {
@@ -1120,11 +1124,13 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
     {
         $path = JPATH_ROOT . '/plugins/vmshipment/zasilkovna/zasilkovna.xml';
         $xpath = '//vmconfig';
-        $xml = simplexml_load_string(file_get_contents($path));
-        $formXml = $xml->xpath($xpath);
-        $formString = $formXml[0]->asXML();
+        $form = Factory::getContainer()->get(FormFactoryInterface::class)->createForm('zasilkovnaForm');
+        // The fields are inside <vmconfig>. Without the xpath, the min value check does not run.
+        if (!$form->loadFile($path, false, $xpath)) {
+            throw new \RuntimeException('Packeta shipment method form could not be loaded');
+        }
 
-        return JForm::getInstance('zasilkovnaForm', $formString);
+        return $form;
     }
 
 }

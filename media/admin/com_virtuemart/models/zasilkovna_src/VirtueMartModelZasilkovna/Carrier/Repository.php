@@ -2,13 +2,16 @@
 
 namespace VirtueMartModelZasilkovna\Carrier;
 
+use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseDriver;
+
 class Repository
 {
     /**
      * @param array $carrierData
      */
     public function insertUpdateCarrier(array $carrierData) {
-        $db = \JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $columns = [];
         $values = [];
         $onDuplicates = [];
@@ -41,7 +44,7 @@ class Repository
      * @return int
      */
     public function getTotalUsableCarriersCount() {
-        $db = \JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $db->setQuery("SELECT COUNT(*) AS counted FROM #__virtuemart_zasilkovna_carriers WHERE deleted = 0");
         $result = $db->loadObject();
         return (int)$result->counted;
@@ -56,7 +59,7 @@ class Repository
      */
     public function getAllActiveCarrierIds($isPickupPoints = null, $countryCode = null)
     {
-        $db = \JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $query = $db->getQuery(true);
         $query->select('id')
             ->from('#__virtuemart_zasilkovna_carriers')
@@ -83,7 +86,7 @@ class Repository
      */
     public function getActiveCarriersForPublishedCountries($isPickupPoints)
     {
-        $db = \JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
             $db->setQuery(sprintf("
                 SELECT vzc.id,
                        vzc.name,
@@ -106,7 +109,7 @@ class Repository
      */
     public function getCarrierById($carrierId)
     {
-        $db = \JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $db->setQuery(
             sprintf("
                 SELECT vzc.id, 
@@ -140,7 +143,7 @@ class Repository
 
         $carrierIdsImploded = implode(',', $carrierIds);
 
-        $db = \JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $db->setQuery("UPDATE #__virtuemart_zasilkovna_carriers SET deleted = 1 WHERE id IN ($carrierIdsImploded)");
         $db->execute();
     }

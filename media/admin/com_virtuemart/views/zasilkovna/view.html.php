@@ -19,6 +19,14 @@
 // Check to ensure this file is included in Joomla!
 defined('_JEXEC') or die('Restricted access');
 
+use Joomla\CMS\Factory;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Toolbar\ToolbarHelper;
+use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseDriver;
+use VirtueMartModelZasilkovna\AdminToolbar;
+
 /** @var VirtueMartModelZasilkovna $zas_model */
 $zas_model = VmModel::getModel('zasilkovna');
 $zas_model->checkConfiguration();
@@ -62,18 +70,18 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
         $orderStatusModel = VmModel::getModel('orderstatus');
         $orderStates = $orderStatusModel->getOrderStatusList();
         
-        $orderStatusOptions[] = JHtml::_('select.option', null, JText::_('PLG_VMSHIPMENT_PACKETERY_SELECT_ORDER_STATUS'));
+        $orderStatusOptions[] = HTMLHelper::_('select.option', null, Text::_('PLG_VMSHIPMENT_PACKETERY_SELECT_ORDER_STATUS'));
         foreach($orderStates as $orderState) {
-            $orderStatusOptions[] = JHtml::_('select.option', $orderState->order_status_code, JTEXT::_($orderState->order_status_name));
+            $orderStatusOptions[] = HTMLHelper::_('select.option', $orderState->order_status_code, Text::_($orderState->order_status_name));
         }
 
         $this->SetViewTitle('ORDER');
 
 
-        JToolBarHelper::title(JText::_('COM_VIRTUEMART_CONFIG'), 'head vm_config_48');
+        ToolbarHelper::title(Text::_('COM_VIRTUEMART_CONFIG'), 'head vm_config_48');
 
 
-        $mainframe = JFactory::getApplication();
+        $mainframe = Factory::getApplication();
 
         $this->setLayout('default');
 
@@ -82,7 +90,7 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
 
         $ordersModel->setPaginationLimits(true);
         
-        $shipping_method_selectec_id = $mainframe->input->getInt('order_exported', 0);
+        $shipping_method_selectec_id = $mainframe->getInput()->getInt('order_exported', 0);
         $orderslist = $ordersModel->getOrdersListByShipment($shipping_method_selectec_id);
 
         $this->orderStatusOptions = $orderStatusOptions;
@@ -94,15 +102,16 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
          */
 
         /* Toolbar */
-        JToolBarHelper::save('updateAndExportZasilkovnaOrders', 'CSV');
+        ToolbarHelper::save('updateAndExportZasilkovnaOrders', 'CSV');
         /** @var VirtueMartModelZasilkovna $zas_model */
         $zas_model = VmModel::getModel('zasilkovna');
 
         $this->media_url = $zas_model->_media_url;
         $this->showConsignPassword = ((int)$zas_model->getConfig('zasilkovna_show_consign_password', 0) === 1);
 
-        JToolBarHelper::save('submitToZasilkovna', JText::_('PLG_VMSHIPMENT_PACKETERY_SUBMIT_ORDERS_TO_ZASILKOVNA'));
-        JToolBarHelper::custom('printLabels', 'copy', '', JText::_('PLG_VMSHIPMENT_PACKETERY_DO_PRINT_LABELS'), false, false);
+        ToolbarHelper::save('submitToZasilkovna', Text::_('PLG_VMSHIPMENT_PACKETERY_SUBMIT_ORDERS_TO_ZASILKOVNA'));
+        AdminToolbar::get()
+            ->standardButton('copy', Text::_('PLG_VMSHIPMENT_PACKETERY_DO_PRINT_LABELS'), 'printLabels');
 
         /* Assign the data */
         $this->orderslist = $orderslist;
@@ -114,13 +123,12 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
     }
 
     public function renderOrderstatesList() {
-        $app = JFactory::getApplication();
-        $orderstates = $app->input->getString('order_status_code', '');
+        $orderstates = Factory::getApplication()->getInput()->getString('order_status_code', '');
 
         $query = 'SELECT `order_status_code` as value, `order_status_name` as text
 			FROM `#__virtuemart_orderstates`
 			WHERE published=1 ';
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $db->setQuery($query);
         $list = $db->loadObjectList();
 
@@ -129,17 +137,16 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
 
     public function renderShipmentsList()
     {
-        $app = JFactory::getApplication();
-        $selected_shipment = (int)$app->input->get('order_exported');
+        $selected_shipment = (int)Factory::getApplication()->getInput()->get('order_exported');
 
         $objList = array();
         $allObj = new stdClass;
         $allObj->value = VirtueMartModelZasilkovna_orders::NOT_EXPORTED;
-        $allObj->text = JTEXT::_('PLG_VMSHIPMENT_PACKETERY_DROPDOWN_NOT_EXPORTED');
+        $allObj->text = Text::_('PLG_VMSHIPMENT_PACKETERY_DROPDOWN_NOT_EXPORTED');
         $objList[] = $allObj;
         $zasObj = new stdClass;
         $zasObj->value = VirtueMartModelZasilkovna_orders::EXPORTED;
-        $zasObj->text = JTEXT::_('PLG_VMSHIPMENT_PACKETERY_DROPDOWN_EXPORTED');
+        $zasObj->text = Text::_('PLG_VMSHIPMENT_PACKETERY_DROPDOWN_EXPORTED');
         $objList[] = $zasObj;
 
         return VmHTML::select('order_exported', $objList, $selected_shipment, 'class="inputbox" onchange="resetTaskAndSubmitForm(this.form);"');
@@ -152,26 +159,26 @@ class VirtuemartViewZasilkovna extends VmViewAdmin {
     {
         $readmeDeprecationUrl = sprintf(
             'https://github.com/Zasilkovna/virtuemart3/blob/master/README.md%s',
-            JText::_('PLG_VMSHIPMENT_PACKETERY_PAYMENT_SHIPMENT_RESTRICTION_DEPRECATION_README_URL_ANCHOR')
+            Text::_('PLG_VMSHIPMENT_PACKETERY_PAYMENT_SHIPMENT_RESTRICTION_DEPRECATION_README_URL_ANCHOR')
         );
 
-        $dismissUrl = Juri::base(true) . '/index.php?option=com_virtuemart&view=zasilkovna&task=dismissLimitationsRemovedNotice';
+        $dismissUrl = Uri::base(true) . '/index.php?option=com_virtuemart&view=zasilkovna&task=dismissLimitationsRemovedNotice';
         $dismissButtonHtml = sprintf(
             '<a class="btn btn-warning" href="%s">%s</a>',
             $dismissUrl,
-            JText::_('PLG_VMSHIPMENT_PACKETERY_PAYMENT_SHIPMENT_RESTRICTION_DEPRECATION_DISMISS')
+            Text::_('PLG_VMSHIPMENT_PACKETERY_PAYMENT_SHIPMENT_RESTRICTION_DEPRECATION_DISMISS')
         );
 
         $limitationsRemovedMessageHtml = sprintf(
-            JText::_('PLG_VMSHIPMENT_PACKETERY_PAYMENT_SHIPMENT_RESTRICTION_DEPRECATION'),
+            Text::_('PLG_VMSHIPMENT_PACKETERY_PAYMENT_SHIPMENT_RESTRICTION_DEPRECATION'),
             sprintf('<a href="%s" target="_blank">', $readmeDeprecationUrl),
             '</a>'
         );
 
         $fullFlashMessage = sprintf('%s<br>%s', $limitationsRemovedMessageHtml, $dismissButtonHtml);
 
-        /** @var JApplicationCms $app */
-        $app = JFactory::getApplication();
+        /** @var \Joomla\CMS\Application\CMSApplication $app */
+        $app = Factory::getApplication();
         $app->enqueueMessage($fullFlashMessage, \VirtueMartModelZasilkovna\FlashMessage::TYPE_NOTICE);
     }
 }

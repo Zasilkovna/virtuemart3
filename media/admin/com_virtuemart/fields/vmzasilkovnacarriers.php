@@ -1,11 +1,12 @@
 <?php
+use Joomla\CMS\Form\Field\ListField;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
 use VirtueMartModelZasilkovna\ShipmentMethod;
 
 defined('_JEXEC') or die();
 
-JFormHelper::loadFieldClass('list');
-
-class JFormFieldVmZasilkovnaCarriers extends JFormFieldList
+class JFormFieldVmZasilkovnaCarriers extends ListField
 {
 
     /**
@@ -35,10 +36,10 @@ class JFormFieldVmZasilkovnaCarriers extends JFormFieldList
             ShipmentMethod::getShipmentMethodIdFromGet(),
             $this->pickupPoints
         );
-        $fields[''] = JText::_('PLG_VMSHIPMENT_PACKETERY_CONFIG_CHOOSE_CARRIER');
+        $fields[''] = Text::_('PLG_VMSHIPMENT_PACKETERY_CONFIG_CHOOSE_CARRIER');
 
         foreach ($carriers as $carrier) {
-            $fields[] = JHtml::_('select.option', $carrier['id'], $carrier['name']);
+            $fields[] = HTMLHelper::_('select.option', $carrier['id'], $carrier['name']);
         }
 
         return array_merge(parent::getOptions(), $fields);

@@ -7,6 +7,11 @@
 
 defined('_JEXEC') or die('Restricted access');
 
+use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseDriver;
+
 if(!class_exists('plgVmShipmentZasilkovna')) require_once VMPATH_ROOT . '/plugins/vmshipment/zasilkovna/zasilkovna.php';
 
 /**
@@ -44,7 +49,7 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function __construct()
     {
-        $language = JFactory::getLanguage();
+        $language = Factory::getApplication()->getLanguage();
         $language->load('plg_vmshipment_zasilkovna', JPATH_ADMINISTRATOR, NULL, true);
         $language->load('plg_vmshipment_zasilkovna', JPATH_SITE, NULL, true);
 
@@ -52,7 +57,7 @@ class VirtueMartModelZasilkovna extends VmModel
 
         $this->api_pass = isset($this->config['zasilkovna_api_pass']) ? $this->config['zasilkovna_api_pass'] : '';
         $this->api_key = isset($this->config['zasilkovna_api_pass']) ? substr($this->config['zasilkovna_api_pass'], 0, 16) : '';
-        $this->_media_url = JURI::root(true) . "/media/com_zasilkovna/media/";
+        $this->_media_url = Uri::root(true) . "/media/com_zasilkovna/media/";
 
         $this->carrierRepository = new \VirtueMartModelZasilkovna\Carrier\Repository();
         $this->carrierDownloader = new \VirtueMartModelZasilkovna\Carrier\Downloader($this->api_key);
@@ -89,7 +94,7 @@ class VirtueMartModelZasilkovna extends VmModel
     public function loadConfig()
     {
         $q = "SELECT custom_data FROM #__extensions WHERE element='zasilkovna'";
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $db->setQuery($q);
         $obj = $db->loadObject();
         return unserialize($obj->custom_data);
@@ -100,7 +105,7 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function updateConfig($data)
     {
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $q = "UPDATE #__extensions SET custom_data='" . $db->escape(serialize($data)) . "' WHERE element='zasilkovna'";
         $db->setQuery($q);
         $db->execute();
@@ -112,7 +117,7 @@ class VirtueMartModelZasilkovna extends VmModel
     public function getExtensionId()
     {
         $q = "SELECT MAX(extension_id) as extension_id FROM #__extensions WHERE element='zasilkovna'";
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $db->setQuery($q);
         $obj = $db->loadObject();
 
@@ -125,7 +130,7 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function getDbTableName()
     {
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         return $db->escape($this->_db_table_name);
     }
 
@@ -134,7 +139,7 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function getShipmentMethodIds()
     {
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $q = "SELECT virtuemart_shipmentmethod_id FROM #__virtuemart_shipmentmethods WHERE shipment_element = '" . $db->escape(self::PLG_NAME) . "'";
         $db->setQuery($q);
         $objList = $db->loadObjectList();
@@ -163,7 +168,7 @@ class VirtueMartModelZasilkovna extends VmModel
 
         $imploded = implode(',', $shipmentMethodIds);
         $q = "UPDATE #__virtuemart_shipmentmethods SET published = ".(int)$value." WHERE virtuemart_shipmentmethod_id IN ($imploded)";
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $db->setQuery($q);
         $db->execute();
     }
@@ -174,7 +179,7 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function getCurrencyCode($currency_id)
     {
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $q = 'SELECT   `currency_code_3` FROM `#__virtuemart_currencies` WHERE `virtuemart_currency_id`=' . (int)$currency_id;
         $db->setQuery($q);
 
@@ -189,7 +194,7 @@ class VirtueMartModelZasilkovna extends VmModel
         $key = $this->api_key;
 
         if(!$key) {
-            $this->errors[] = JText::_('PLG_VMSHIPMENT_PACKETERY_API_KEY_NOT_SET');
+            $this->errors[] = Text::_('PLG_VMSHIPMENT_PACKETERY_API_KEY_NOT_SET');
 
             return false;
         }
@@ -232,11 +237,11 @@ class VirtueMartModelZasilkovna extends VmModel
         }
 
         if (!$time) {
-            return JText::_('PLG_VMSHIPMENT_PACKETERY_NEVER');
+            return Text::_('PLG_VMSHIPMENT_PACKETERY_NEVER');
         }
 
         $timeInstance = \DateTime::createFromFormat(\DateTime::ATOM, $time);
-        return $timeInstance->format(JText::_('PLG_VMSHIPMENT_PACKETERY_DATETIME_FORMAT'));
+        return $timeInstance->format(Text::_('PLG_VMSHIPMENT_PACKETERY_DATETIME_FORMAT'));
     }
 
     /**
@@ -244,7 +249,7 @@ class VirtueMartModelZasilkovna extends VmModel
      */
     public function updateCarriers()
     {
-        $language = JFactory::getLanguage();
+        $language = Factory::getApplication()->getLanguage();
         $language2code = substr($language->getTag(), 0, 2);
         try {
             $carriers = $this->carrierDownloader->run($language2code);

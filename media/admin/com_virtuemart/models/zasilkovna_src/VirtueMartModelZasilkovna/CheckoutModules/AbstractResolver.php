@@ -2,6 +2,9 @@
 
 namespace VirtueMartModelZasilkovna\CheckoutModules;
 
+use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseDriver;
+
 abstract class AbstractResolver
 {
     /** @var string */
@@ -73,7 +76,7 @@ abstract class AbstractResolver
      * @return bool
      */
     protected function isModuleEnabled($type, $element) {
-        $db = \JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $q = "SELECT enabled FROM #__extensions WHERE element = " . $db->quote($element) . " AND type = " . $db->quote($type);
         $db->setQuery($q);
         $obj = $db->loadObject();

@@ -1,22 +1,27 @@
 <?php defined('_JEXEC') or die ('Restricted access');
 
+use Joomla\CMS\Factory;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Uri\Uri;
+
     $adminTemplate = VMPATH_ROOT . '/administrator/templates/vmadmin/html/com_virtuemart/';
     JLoader::register('vmuikitAdminUIHelper', $adminTemplate . 'helpers/vmuikit_adminuihelper.php');
     vmuikitAdminUIHelper::startAdminArea($this);
 
-    $document = JFactory::getDocument();
+    $document = Factory::getApplication()->getDocument();
 
     // INCLUDE JS AND CSS
-    $document->addStyleSheet(JUri::root().'media/com_zasilkovna/media/css/admin.css?v=' . filemtime(JPATH_ROOT . '/media/com_zasilkovna/media/css/admin.css'));
+    $document->addStyleSheet(Uri::root().'media/com_zasilkovna/media/css/admin.css?v=' . filemtime(JPATH_ROOT . '/media/com_zasilkovna/media/css/admin.css'));
 
-    $document->addScript(JUri::root()."media/com_zasilkovna/media/js/admin.js?v=" . filemtime(JPATH_ROOT . '/media/com_zasilkovna/media/js/admin.js'));
+    $document->addScript(Uri::root()."media/com_zasilkovna/media/js/admin.js?v=" . filemtime(JPATH_ROOT . '/media/com_zasilkovna/media/js/admin.js'));
 ?>
 <form action="index.php" method="post" name="adminForm" id="adminForm">
     <?php // Loading Templates in Tabs
     $tabs = [
-        'export' => JText::_('PLG_VMSHIPMENT_PACKETERY_ORDERS_TAB'),
-        'config' => JText::_('PLG_VMSHIPMENT_PACKETERY_CONFIG_TAB'),
-        'carriers' => JText::_('PLG_VMSHIPMENT_PACKETERY_CARRIERS_TAB'),
+        'export' => Text::_('PLG_VMSHIPMENT_PACKETERY_ORDERS_TAB'),
+        'config' => Text::_('PLG_VMSHIPMENT_PACKETERY_CONFIG_TAB'),
+        'carriers' => Text::_('PLG_VMSHIPMENT_PACKETERY_CARRIERS_TAB'),
     ];
     vmuikitAdminUIHelper::buildTabs($this, $tabs);
     ?>
@@ -25,7 +30,7 @@
     <input type="hidden" name="option" value="com_virtuemart" />
     <input type="hidden" name="view" value="zasilkovna" />
     <?php
-        echo JHTML::_('form.token');
+        echo HTMLHelper::_('form.token');
     ?>
 </form>
 <?php

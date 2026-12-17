@@ -1,6 +1,8 @@
 <?php
 
+use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\Adapter\PluginAdapter;
+use Joomla\Database\DatabaseDriver;
 
 // No direct access to this file
 defined('_JEXEC') or die('Restricted access');
@@ -110,7 +112,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
      */
     public function getExtensionVersion()
     {
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $query = $db->getQuery(true)
             ->select('manifest_cache')
             ->from('#__extensions AS e')
@@ -171,7 +173,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
                 }
             }
 
-            $db = JFactory::getDBO();
+            $db = Factory::getContainer()->get(DatabaseDriver::class);
 
             // Checking if the VM item menu already includes Packeta.
             $q = sprintf("SELECT `icon_class` FROM #__virtuemart_adminmenuentries WHERE `view` = '%s';", self::VM_MENU_ENTRY_VIEW);
@@ -222,10 +224,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
      */
     private function addBackendJoomlaMenuEntry()
     {
-        // Selects the administrator client for the menu model in the CLI install.
-        JModelLegacy::addIncludePath(VMPATH_ROOT . '/administrator/components/com_menus/models', 'MenusModel');
-
-        $db = JFactory::getDbo();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $db->setQuery('SELECT extension_id FROM #__extensions WHERE `type` = "component" AND `element` = "com_virtuemart"');
         $virtueMartExtensionId = $db->loadResult();
 
@@ -271,7 +270,11 @@ class plgVmShipmentZasilkovnaInstallerScript {
         $data['language'] = '*';
         $data['client_id'] = 1;
 
-        $menuModel = JModelLegacy::getInstance('Item', 'MenusModel', []);
+        // The Administrator prefix selects the administrator menu model also in the CLI install.
+        $menuModel = Factory::getApplication()
+            ->bootComponent('com_menus')
+            ->getMVCFactory()
+            ->createModel('Item', 'Administrator');
         $data['id'] = 0;
         $menuModel->setState('item.id', $data['id']);
         $data['menuordering'] = 0;
@@ -294,7 +297,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
      */
     private function getJoomlaMenuItem($menutType, $alias, $componentId, $clientId)
     {
-        $db = JFactory::getDbo();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $query = $db->getQuery(true)
             ->select($db->quoteName('id'))
             ->from($db->quoteName('#__menu'))
@@ -320,22 +323,21 @@ class plgVmShipmentZasilkovnaInstallerScript {
      * @return bool
      */
     public function pluginTableExists($tableLike) {
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $db->setQuery('SHOW TABLES LIKE ' . $db->quote($tableLike));
         $row = $db->loadColumn();
         return !empty($row);
     }
 
     public function upgradeSchema() {
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $oldColumns = [];
         if ($this->pluginTableExists('%_virtuemart_shipment_plg_zasilkovna')) {
-            $db = JFactory::getDBO();
             $db->setQuery('SHOW FULL COLUMNS FROM `#__virtuemart_shipment_plg_zasilkovna`');
             $oldColumns = $db->loadColumn();
         }
 
         if ($this->pluginTableExists('%_virtuemart_zasilkovna_branches')) {
-            $db = JFactory::getDBO();
             $db->setQuery('DROP TABLE `#__virtuemart_zasilkovna_branches`');
             $db->execute();
         }
@@ -349,7 +351,6 @@ class plgVmShipmentZasilkovnaInstallerScript {
         // Then when user installs 1.3.1 the fromVersion variable will be empty.
 
         if (!empty($oldColumns) && !in_array('packet_cod', $oldColumns)) {
-            $db = JFactory::getDBO();
             $db->setQuery('UPDATE `#__virtuemart_shipment_plg_zasilkovna` SET packet_cod = zasilkovna_packet_price WHERE is_cod = 1 AND packet_cod = 0.00');
             $db->execute();
             echo 'Column packet_cod was filled with zasilkovna_packet_price.<br>';
@@ -538,7 +539,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
 
         $id = $data['virtuemart_shipmentmethod_id'];
 
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $q = "UPDATE #__virtuemart_shipmentmethods SET shipment_params='" . $db->escape($data['shipment_params']) . "' WHERE virtuemart_shipmentmethod_id=" . (int)$id;
         $db->setQuery($q);
         $db->execute();
@@ -556,7 +557,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
      * @param   PluginAdapter $adapter The object responsible for running this script
      */
     public function uninstall($adapter) {
-        $db = JFactory::getDBO();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
 
         // Table dropping was added in 1.3.1. Before that tables existed after plugin uninstall.
         $db->setQuery("DROP TABLE IF EXISTS #__virtuemart_shipment_plg_zasilkovna_backup;");
@@ -612,7 +613,7 @@ class plgVmShipmentZasilkovnaInstallerScript {
      */
     private function removeBackendMenuEntries()
     {
-        $db = JFactory::getDbo();
+        $db = Factory::getContainer()->get(DatabaseDriver::class);
         $q = sprintf("DELETE FROM #__virtuemart_adminmenuentries WHERE `view` = '%s';", self::VM_MENU_ENTRY_VIEW);
         $db->setQuery($q);
         $db->execute();
