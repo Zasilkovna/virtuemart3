@@ -11,6 +11,7 @@ use VirtueMartModelZasilkovna\AdminToolbar;
 use VirtueMartModelZasilkovna\CheckoutModules\AssetLoader;
 use VirtueMartModelZasilkovna\ShipmentMethod;
 use VirtueMartModelZasilkovna\Carrier\VendorGroups;
+use VirtueMartModelZasilkovna\Order\DefaultWeight;
 
 defined('_JEXEC') or die('Restricted access');
 define('PACKETERY_MEDIA_DIR', __DIR__ . '/../../../media/com_zasilkovna/media');
@@ -297,7 +298,7 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
         $values['exported'] = 0;
         $values['shipment_name'] = $method->shipment_name;
         $values['shipment_cost'] = $this->getCosts($cart, ShipmentMethod::fromRandom($method), "");
-        $values['weight'] = $this->getOrderWeight($cart, self::DEFAULT_WEIGHT_UNIT);
+        $values['weight'] = $this->getPacketWeight($cart);
         $values['tax_id'] = $method->tax_id;
         $this->orderRepository->insertOrder($values);
 
@@ -457,6 +458,16 @@ class plgVmShipmentZasilkovna extends vmPSPlugin
 
         // 3) Free shipping is not available.
         return FALSE;
+    }
+
+    /**
+     * Weight of products in kg, or the default weight when the product weight rounds to 0 kg
+     */
+    private function getPacketWeight(VirtueMartCart $cart): float
+    {
+        $weight = $this->getOrderWeight($cart, self::DEFAULT_WEIGHT_UNIT);
+
+        return DefaultWeight::resolve($weight, $this->model->getDefaultWeight());
     }
 
     /**

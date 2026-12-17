@@ -21,6 +21,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Database\DatabaseDriver;
 use VirtueMartModelZasilkovna\FlashMessage;
+use VirtueMartModelZasilkovna\Order\DefaultWeight;
 
 // Check to ensure this file is included in Joomla!
 defined('_JEXEC') or die('Restricted access');
@@ -83,10 +84,17 @@ class VirtuemartControllerZasilkovna extends VmController
         /** @var VirtueMartModelZasilkovna $model */
         $model = VmModel::getModel('zasilkovna');
         $currentData = $model->loadConfig();
+        $defaultWeight = DefaultWeight::normalize(
+            isset($data['zasilkovna_default_weight']) ? (string) $data['zasilkovna_default_weight'] : ''
+        );
+        $defaultWeightError = DefaultWeight::validate($defaultWeight);
 
         if (strlen($data['zasilkovna_api_pass']) !== 32) {
             $message = new FlashMessage(Text::_('PLG_VMSHIPMENT_PACKETERY_API_PASS_INVALID'), FlashMessage::TYPE_ERROR);
+        } elseif ($defaultWeightError !== null) {
+            $message = new FlashMessage(Text::_($defaultWeightError), FlashMessage::TYPE_ERROR);
         } else {
+            $data['zasilkovna_default_weight'] = DefaultWeight::format($defaultWeight);
             $model->updateConfig(array_replace_recursive($currentData, $data));
         }
 

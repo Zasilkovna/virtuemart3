@@ -19,7 +19,7 @@ if(!class_exists('plgVmShipmentZasilkovna')) require_once VMPATH_ROOT . '/plugin
  */
 class VirtueMartModelZasilkovna extends VmModel
 {
-    const VERSION = '1.5.1';
+    const VERSION = '1.6.0';
     const PLG_NAME = 'zasilkovna';
 
     const MAX_WEIGHT_DEFAULT = 5;
@@ -85,6 +85,15 @@ class VirtueMartModelZasilkovna extends VmModel
         return $conf;
     }
 
+    /**
+     * Returns NULL when the default weight is not set
+     */
+    public function getDefaultWeight(): ?float
+    {
+        $value = $this->getConfig('zasilkovna_default_weight', '');
+
+        return $value === '' ? null : (float) $value;
+    }
 
     /**
      * Loads configuration from the database and returns it as an array
