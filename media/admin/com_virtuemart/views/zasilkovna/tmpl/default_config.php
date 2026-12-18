@@ -49,6 +49,15 @@ ob_start();
         </td>
     </tr>
     <tr>
+        <th class="align-top">
+            <?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_DEFAULT_WEIGHT')?>
+        </th>
+        <td class="pb-10 pl-3">
+            <?php echo VmHTML::input('zasilkovna_default_weight', $model->getConfig('zasilkovna_default_weight')); ?><br>
+            <?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_DEFAULT_WEIGHT_DESC'); ?>
+        </td>
+    </tr>
+    <tr>
         <th>
             <?php echo Text::_('PLG_VMSHIPMENT_PACKETERY_VERSION')?>
         </th>

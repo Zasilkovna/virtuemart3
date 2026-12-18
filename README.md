@@ -26,6 +26,7 @@ To install the plug-in, you need to do the following:
 - Go to the ** Configuration ** tab.
 - Fill in **API key** which you can find in the [client section](https://client.packeta.com/support/) » Client support.
 - Enter ** E-shop ID ** - the sender name you have set in the client section of your [sender](https://client.packeta.com/senders/).
+- Optionally enter **Default packet weight (kg)**. It is used for new orders whose products have no weight set. Leave it empty if you do not want to use a default weight.
 
 ##### General rules
 
@@ -71,6 +72,7 @@ Next, select ** VirtueMart ** / ** Shipment Methods ** in the top menu and add a
 #### Supported versions:
 
 - VirtueMart 4 + Joomla 4 or 5
+- PHP 8.3 – 8.5
 - If you have trouble using the module, please contact us at [e-commerce.support@packeta.com](mailto:e-commerce.support@packeta.com).
 
 #### Functions provided:
@@ -143,6 +145,7 @@ Pro instalaci plug-inu je potřeba provést následující kroky:
 - Přejděte na záložku **Konfigurace**.
 - Vyplňte **API klíč** který naleznete v [klientské sekci](https://client.packeta.com/cs/support/) » Klientská podpora.
 - Zadejte **Identifikátor eshopu** - označení odesílatele které máte nastaveno v klientské sekci u vašeho [odesílatele](https://client.packeta.com/cs/senders/).
+- Volitelně zadejte **Výchozí hmotnost zásilky (kg)**. Použije se u nových objednávek, jejichž produkty nemají nastavenou hmotnost. Pokud výchozí hmotnost používat nechcete, nechte pole prázdné.
 
 
 ##### Obecná pravidla 
@@ -189,6 +192,7 @@ Dále je potřeba zvolit v horním menu položku **VirtueMart** / **Shipment Met
 #### Podporované verze:
 
 - VirtueMart 4 + Joomla 4 or 5
+- PHP 8.3 – 8.5
 - Při problému s použitím modulu nás kontaktujte na adrese [e-commerce.support@packeta.com](mailto:e-commerce.support@packeta.com)
 
 #### Poskytované funkce:
